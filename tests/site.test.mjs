@@ -226,5 +226,14 @@ test('ビルド: 全ページができ、内部リンクが切れていない', 
   assert.match(sitemap, /<loc>https:\/\/example\.github\.io\/kpop-site\/<\/loc>/);
   assert.ok(!sitemap.includes('sample-group'), 'サンプルのページはsitemapに入れない');
   assert.match(fs.readFileSync(path.join(dist, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/example\.github\.io\/kpop-site\/sitemap\.xml/);
-  assert.match(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), /name="robots" content="noindex"/); // サンプルだけのあいだは検索に載せない
+  // 実際のデータに合わせて確認する（データが変わっても壊れないように）
+  const proj = loadProject(ROOT);
+  const shown = proj.groups.filter((g) => !g.sample);
+  const top = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  if (shown.length === 0) {
+    assert.match(top, /name="robots" content="noindex"/); // サンプルだけのあいだは検索に載せない
+  } else {
+    assert.doesNotMatch(top, /name="robots" content="noindex"/); // 本物のデータがあれば検索に載せる
+    for (const g of shown) assert.ok(sitemap.includes(`/groups/${g.id}/`), `${g.id} のページがsitemapにある`);
+  }
 });
