@@ -1,0 +1,17 @@
+{
+  "name": "kpop-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "K-POPファン向け 申込期限まとめサイト（最小版・静的サイト）",
+  "scripts": {
+    "check": "node src/check.mjs",
+    "build": "node src/build.mjs",
+    "start": "node src/build.mjs && node src/serve.mjs",
+    "youtube": "node src/fetch-youtube.mjs",
+    "test": "node --test tests/site.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
