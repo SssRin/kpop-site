@@ -1,0 +1,55 @@
+// ============================================================
+// ENHYPEN（実在のグループ）
+// 入力日: 2026-11-27 ／ すべて公式の発表ページで確認した内容です。
+//
+// ■ このファイルに入れた情報
+//   ・ENHYPEN WORLD TOUR 'BLOOD SAGA' IN JAPAN の4会場（東京・愛知・福岡・大阪）
+// ■ 「申込」を入れていない理由
+//   ・ファンクラブ先行・ローソンの抽選・アップグレード抽選は、すべて受付終了しています。
+//   ・いま残っているのは、2026-10-31 10:00 から始まった「一般発売」です。
+//     公式に「先着順 / 予定枚数に達し次第、受付終了」と書かれていて、締切の日時がありません。
+//     このサイトは締切の日時が必要なので、入れていません。
+//     売り切れたかどうかは、公式の販売ページで確認してください。
+// ============================================================
+{
+  "表示名": "ENHYPEN",
+  "よみがな": "えんはいぷん",
+
+  // 日本の公式サイト（Weverse上の日本の公式ページ）
+  "公式サイトURL": "https://enhypen-jp.weverse.io/",
+
+  // 日本の公式サイトのリンク先（https://www.youtube.com/channel/UCArLZtok93cO5R9RI4_Y5Jw）で
+  // チャンネル名「ENHYPEN」を確認しました。
+  "YouTubeチャンネルID": "UCArLZtok93cO5R9RI4_Y5Jw",
+
+  "公演": [
+    {
+      "公演名": "ENHYPEN WORLD TOUR 'BLOOD SAGA' IN JAPAN（東京）",
+      "公演日": ["2026-12-01", "2026-12-02"],
+      "会場": "東京ドーム",
+      "公演の公式ページURL": "https://www.hybejapan-concert.com/statics/enhypen_blood_saga",
+      "申込": []
+    },
+    {
+      "公演名": "ENHYPEN WORLD TOUR 'BLOOD SAGA' IN JAPAN（愛知）",
+      "公演日": ["2026-12-26", "2026-12-27"],
+      "会場": "バンテリンドーム ナゴヤ",
+      "公演の公式ページURL": "https://www.hybejapan-concert.com/statics/enhypen_blood_saga",
+      "申込": []
+    },
+    {
+      "公演名": "ENHYPEN WORLD TOUR 'BLOOD SAGA' IN JAPAN（福岡）",
+      "公演日": ["2027-02-06", "2027-02-07"],
+      "会場": "みずほPayPayドーム福岡",
+      "公演の公式ページURL": "https://www.hybejapan-concert.com/statics/enhypen_blood_saga",
+      "申込": []
+    },
+    {
+      "公演名": "ENHYPEN WORLD TOUR 'BLOOD SAGA' IN JAPAN（大阪）",
+      "公演日": ["2027-02-19", "2027-02-20"],
+      "会場": "京セラドーム大阪",
+      "公演の公式ページURL": "https://www.hybejapan-concert.com/statics/enhypen_blood_saga",
+      "申込": []
+    }
+  ]
+}
