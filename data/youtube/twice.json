@@ -1,8 +1,13 @@
 {
   "説明": "このファイルは自動で作られます。手で編集しないでください。",
   "チャンネルID": "UCCRb6nYKaT8tzLA8CwDdUtw",
-  "取得日時": "2026-11-27T16:51:09.417Z",
+  "取得日時": "2026-12-01T02:44:10.666Z",
   "動画": [
+    {
+      "ID": "zeEVm9w6VSE",
+      "タイトル": "🏟️TWICE LIVE DVD & Blu-ray『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ STAY BY MY SIDE🎤",
+      "公開日時": "2026-11-30T10:00:31+00:00"
+    },
     {
       "ID": "OVzZjZG6Q54",
       "タイトル": "🏟️『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ Confetti (MISAMO)🎶",
@@ -27,11 +32,6 @@
       "ID": "4PhUpC8v9WE",
       "タイトル": "🏟️TWICE LIVE DVD & Blu-ray『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ CHESS (DAHYUN)🎶",
       "公開日時": "2026-11-24T10:00:11+00:00"
-    },
-    {
-      "ID": "BJSLP8ycQIs",
-      "タイトル": "🏟️『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ STONE COLD (MINA)🎶",
-      "公開日時": "2026-11-23T10:00:03+00:00"
     }
   ]
 }
