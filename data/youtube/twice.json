@@ -1,8 +1,13 @@
 {
   "説明": "このファイルは自動で作られます。手で編集しないでください。",
   "チャンネルID": "UCCRb6nYKaT8tzLA8CwDdUtw",
-  "取得日時": "2026-12-01T02:44:10.666Z",
+  "取得日時": "2026-12-03T07:54:28.106Z",
   "動画": [
+    {
+      "ID": "VO8AeFgvRbo",
+      "タイトル": "TWICE「Dance The Night Away」@ MUFG STADIUM（国立競技場）",
+      "公開日時": "2026-12-02T10:00:35+00:00"
+    },
     {
       "ID": "zeEVm9w6VSE",
       "タイトル": "🏟️TWICE LIVE DVD & Blu-ray『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ STAY BY MY SIDE🎤",
@@ -27,11 +32,6 @@
       "ID": "bIwmaghTu34",
       "タイトル": "🏟️『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ SHOOT (Firecracker) (CHAEYOUNG)🎶",
       "公開日時": "2026-11-25T10:00:31+00:00"
-    },
-    {
-      "ID": "4PhUpC8v9WE",
-      "タイトル": "🏟️TWICE LIVE DVD & Blu-ray『TWICE ＜THIS IS FOR＞ WORLD TOUR IN JAPAN MUFG STADIUM』🏟️ CHESS (DAHYUN)🎶",
-      "公開日時": "2026-11-24T10:00:11+00:00"
     }
   ]
 }
