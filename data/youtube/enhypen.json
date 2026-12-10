@@ -1,8 +1,13 @@
 {
   "説明": "このファイルは自動で作られます。手で編集しないでください。",
   "チャンネルID": "UCArLZtok93cO5R9RI4_Y5Jw",
-  "取得日時": "2026-12-10T03:23:41.632Z",
+  "取得日時": "2026-12-10T23:12:09.331Z",
   "動画": [
+    {
+      "ID": "MTcEUPir_dM",
+      "タイトル": "[EPISODE] ENHYPEN (엔하이픈) @ 2026 MAMA",
+      "公開日時": "2026-12-10T13:00:08+00:00"
+    },
     {
       "ID": "VniDmFvbWSI",
       "タイトル": "HAPPY #NI_KI DAY 🥳🎈 #ENHYPEN",
@@ -27,11 +32,6 @@
       "ID": "U_ORYS3iQEo",
       "タイトル": "🩵 #SUNGHOON #ENHYPEN",
       "公開日時": "2026-12-07T10:02:48+00:00"
-    },
-    {
-      "ID": "c8SyEyuCMGo",
-      "タイトル": "#BLOODSAGA_IN_TOKYO 💖✨ #EN_WORLDTOUR_BLOODSAGA #ENHYPEN",
-      "公開日時": "2026-12-06T12:34:45+00:00"
     }
   ]
 }
