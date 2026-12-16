@@ -1,8 +1,13 @@
 {
   "説明": "このファイルは自動で作られます。手で編集しないでください。",
   "チャンネルID": "UCLkAepWjdylmXSltofFvsYQ",
-  "取得日時": "2026-12-14T14:35:11.762Z",
+  "取得日時": "2026-12-16T21:16:30.873Z",
   "動画": [
+    {
+      "ID": "cn48ZpDjQUM",
+      "タイトル": "[PREVIEW] BTS WORLD TOUR ‘ARIRANG’ IN NEW JERSEY SPOT",
+      "公開日時": "2026-12-16T13:00:34+00:00"
+    },
     {
       "ID": "MPM6cfKaYz4",
       "タイトル": "‘Body to Body’ (feat. ARMY) in Kuala Lumpur",
@@ -27,11 +32,6 @@
       "ID": "PkBCdnKqWaE",
       "タイトル": "THE ARIRANG TOUR ROLLS ON",
       "公開日時": "2026-11-30T11:00:17+00:00"
-    },
-    {
-      "ID": "8DYe7IqHK2E",
-      "タイトル": "공연 전 입 풀기",
-      "公開日時": "2026-11-30T11:00:15+00:00"
     }
   ]
 }
