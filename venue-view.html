@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>VENUE VIEW</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --accent: #4d7cff; --text: #f2f4f8; --sub: #a4a9b6; --line: rgba(255, 255, 255, .14);
+  --glass: rgba(6, 8, 13, .72); --bar: 48px;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #05060a; }
+body {
+  color: var(--text); font-size: 14px; line-height: 1.5; -webkit-text-size-adjust: 100%;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, canvas:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view.drag { cursor: grabbing; }
+#view.hit { cursor: pointer; }
+.glass { background: var(--glass); border: 1px solid var(--line); border-radius: 8px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+header {
+  position: fixed; inset: 0 0 auto; height: var(--bar); padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+  background: var(--glass); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+h1 { font-size: 16px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
+.modes { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.modes button { padding: 0 14px; height: 32px; font-size: 13px; color: var(--sub); white-space: nowrap; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: #04060c; font-weight: 700; }
+
+#areas { position: fixed; left: 16px; top: calc(var(--bar) + 16px); width: 196px; padding: 6px; }
+#areas button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 5px; text-align: left; white-space: nowrap; }
+#areas i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+#areas button[aria-pressed="true"] { background: var(--accent); color: #04060c; font-weight: 700; }
+#areas button[aria-pressed="true"] i { background: #04060c !important; }
+@media (hover: hover) { #areas button:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, .09); } }
+
+#card { position: fixed; right: 16px; bottom: 16px; width: 288px; padding: 14px 16px; transition: opacity .3s; }
+#card.off { opacity: 0; visibility: hidden; }
+#card h2 { font-size: 17px; line-height: 1.4; }
+#card .meta { display: flex; gap: 16px; margin-top: 4px; color: var(--sub); }
+#card .meta b { color: var(--text); }
+#stars { margin-top: 4px; font-size: 17px; letter-spacing: .1em; color: var(--accent); }
+#comment { margin-top: 4px; }
+
+#hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 12px; color: var(--sub); white-space: nowrap; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#tip { position: fixed; left: 0; top: 0; padding: 4px 10px; font-size: 13px; pointer-events: none; white-space: nowrap; visibility: hidden; }
+#fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
+#fail[hidden] { display: none; }
+
+@media (max-width: 1000px) and (min-width: 761px) { #hint { bottom: auto; top: calc(var(--bar) + 14px); left: 60%; } }
+@media (max-width: 760px) {
+  header { padding: 0 12px; }
+  h1 { font-size: 14px; letter-spacing: .06em; }
+  .modes button { padding: 0 10px; font-size: 12px; }
+  #areas {
+    left: 0; right: 0; top: auto; bottom: 0; width: auto; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-radius: 0; border-width: 1px 0 0;
+  }
+  #areas::-webkit-scrollbar { display: none; }
+  #areas button { width: auto; flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); }
+  #hint { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: 11px; }
+  #card { left: 12px; right: 12px; width: auto; bottom: calc(92px + env(safe-area-inset-bottom)); padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+  #card h2 { font-size: 15px; }
+  #stars { grid-column: 2; grid-row: 1; margin: 0; font-size: 15px; }
+  #card .meta, #comment { grid-column: 1 / -1; font-size: 13px; margin-top: 2px; }
+}
+@media (max-height: 560px) and (min-width: 761px) {
+  #areas { max-height: calc(100vh - var(--bar) - 32px); overflow-y: auto; }
+  #areas button { min-height: 34px; }
+}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="コンサート会場の3D表示"></canvas>
+<header>
+  <h1>VENUE VIEW</h1>
+  <div class="modes" role="group" aria-label="表示の切り替え">
+    <button type="button" id="mode-all" aria-pressed="true">全体表示</button>
+    <button type="button" id="mode-seat" aria-pressed="false">席からの視点</button>
+  </div>
+</header>
+<nav id="areas" class="glass" aria-label="エリア一覧"></nav>
+<section id="card" class="glass off" aria-live="polite">
+  <h2 id="name"></h2>
+  <p class="meta"><span>距離：<b id="dist"></b></span><span>高さ：<b id="height"></b></span></p>
+  <p id="stars" role="img"></p>
+  <p id="comment"></p>
+</section>
+<p id="hint">ドラッグで回転／スクロールで拡大／エリアをクリックで移動</p>
+<div id="tip" class="glass"></div>
+<div id="fail" hidden>3D表示を読み込めませんでした。インターネット接続を確認して、開き直してください。</div>
+
+<script type="module">
+const VERSION = '0.188.0', $ = id => document.getElementById(id);
+const load = host => import(`https://${host}/three@${VERSION}/build/three.module.js`);
+load('cdn.jsdelivr.net/npm').catch(() => load('unpkg.com')).then(start).catch(e => { $('fail').hidden = false; console.warn(e); });
+
+function start(T) {
+/* 単位はメートル。x=左右（客席から見て右が+）、y=高さ、z=奥行き（舞台の前端が0、客席側が+） */
+T.ColorManagement.enabled = false;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rad = d => d * Math.PI / 180;
+const ACCENT = new T.Color('#4d7cff'), V = (x, y, z) => new T.Vector3(x, y, z);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed = 11;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+const canvas = $('view');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = T.LinearSRGBColorSpace;
+const scene = new T.Scene();
+scene.background = new T.Color('#05060a');
+const camera = new T.PerspectiveCamera(50, 1, .15, 600);
+
+/* ---------- エリア ---------- */
+const HX = 17, CZ = 34;                  // 客席の輪: 直線部の半幅と、角の中心
+const side = (s, z) => r => [s * (HX + r), z];
+const corner = (s, a) => r => [s * (HX + r * Math.cos(rad(a))), CZ + r * Math.sin(rad(a))];
+const rear = x => r => [x, CZ + r];
+const steps = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n)));
+const rect = (x0, x1) => steps(x0, x1, 6, x => r => [x, r]);
+const wing = (s, end) => [...steps(1, CZ, 8, z => side(s, z)), ...steps(0, end, 10, a => corner(s, a)).slice(1)];
+const bowl = from => [...steps(from, 90, 8, a => corner(1, a)), ...steps(HX, -HX, 8, rear).slice(1), ...steps(90, from, 8, a => corner(-1, a)).slice(1)];
+
+// line=横方向の並び, r=前端と後端, y=1段目の高さ, rise=1段ごとの高さ, seat=[xの目安, 前から何段目]
+const AREAS = [
+  { name: 'アリーナ前方', color: '#93a9e6', line: rect(-15, 15), r: [20, 31], y: .05, rise: .07, at: [1.5, 24.5], stars: 5, comment: '表情まで見える近さ。正面から全身を追える' },
+  { name: 'アリーナ後方', color: '#5d74b8', line: rect(-15, 15), r: [33, 45], y: .3, rise: .2, at: [-3, 40.5], stars: 3, comment: '正面で見やすい。細かい表情はスクリーンで' },
+  { name: 'スタンディングA', color: '#d3def8', line: rect(-15, -.7), r: [4, 18], y: 0, rise: 0, at: [-6, 11.5], standing: true, stars: 4, comment: '迫力は最高。前の人の頭で足元が隠れやすい' },
+  { name: 'スタンディングB', color: '#b4c3ea', line: rect(.7, 15), r: [4, 18], y: 0, rise: 0, at: [6, 11.5], standing: true, stars: 4, comment: '迫力は最高。前の人の頭で足元が隠れやすい' },
+  { name: '1階サイド左', color: '#7f8dab', line: wing(-1, 74), r: [3, 16], y: 1.3, rise: .5, at: [-26.5, 9], stars: 4, comment: '演者が近い。スクリーンの一部が見切れる' },
+  { name: '1階サイド右', color: '#68758f', line: wing(1, 74), r: [3, 16], y: 1.3, rise: .5, at: [26.5, 9], stars: 4, comment: '演者が近い。スクリーンの一部が見切れる' },
+  { name: '2階正面', color: '#3f5cb0', line: bowl(47), r: [21, 33], y: 13, rise: .64, at: [4, 60.5], stars: 4, comment: '照明と演出を正面から一望できる' },
+  { name: '2階サイド左', color: '#4c5a80', line: wing(-1, 45), r: [21, 33], y: 13, rise: .64, at: [-43.5, 15], stars: 4, comment: 'ステージ全体が見渡せる。演者の表情は見えにくい' },
+  { name: '2階サイド右', color: '#3d4967', line: wing(1, 45), r: [21, 33], y: 13, rise: .64, at: [43.5, 15], stars: 4, comment: 'ステージ全体が見渡せる。演者の表情は見えにくい' },
+  { name: '最後列', color: '#2b3c78', line: bowl(40), r: [35, 43], y: 23.5, rise: .72, at: [-5, 76.5], stars: 2, comment: '会場をまるごと見渡せる。演者はスクリーンで' }
+];
+const FOCUS = V(0, 4, -4);
+const radiusAt = (a, x, z) => a.line.length === 7 ? z : Math.hypot(Math.max(0, Math.abs(x) - HX), Math.max(0, z - CZ));
+const rowY = (a, r) => a.y + Math.floor(clamp(r - a.r[0], 0, a.r[1] - a.r[0] - .01)) * a.rise;
+for (const a of AREAS) {
+  const [x, z] = a.at;
+  a.eye = V(x, rowY(a, radiusAt(a, x, z)) + (a.standing ? 1.68 : 1.28), z);
+  const d = a.eye.distanceTo(FOCUS);
+  a.dist = d < 30 ? '近い' : d < 55 ? '普通' : '遠い';
+  a.high = a.eye.y < 5 ? '低い' : a.eye.y < 12 ? '普通' : '高い';
+  // 近い席は演者、遠い席は会場全体が画面に入る向きにする
+  a.look = V(0, clamp(3.6 + d * .05, 4, 7), -5);
+}
+
+/* ---------- 客席（階段状のブロック） ---------- */
+const pickable = [];
+function mesh(pos, col, mat) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  if (col) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  const m = new T.Mesh(g, mat);
+  scene.add(m);
+  return m;
+}
+const quad = (out, a, b, c, d) => out.push(...a, ...b, ...c, ...a, ...c, ...d);
+for (const a of AREAS) {
+  const pos = [], col = [], rows = Math.round(a.r[1] - a.r[0]);
+  const put = (p, q, s, t, k) => {
+    quad(pos, p, q, s, t);
+    for (const v of [p, q, s, p, s, t]) {  // 舞台に近いほど明るく
+      const l = k * (.42 + .75 * Math.exp(-Math.hypot(v[0], v[2] + 4) / 42));
+      col.push(l, l, l);
+    }
+  };
+  for (let i = 0; i + 1 < a.line.length; i++) {
+    const f = a.line[i], g = a.line[i + 1], at = (h, r, y) => { const p = h(r); return [p[0], y, p[1]]; };
+    for (let k = 0; k < rows; k++) {
+      const r = a.r[0] + k, y = a.y + k * a.rise + .02, below = k ? y - a.rise : 0;
+      put(at(f, r, y), at(g, r, y), at(g, r + 1, y), at(f, r + 1, y), k % 2 ? 1 : .9);
+      if (y - below > .04) put(at(f, r, below), at(g, r, below), at(g, r, y), at(f, r, y), k ? .5 : .28);
+    }
+    const top = a.y + (rows - 1) * a.rise;
+    put(at(f, a.r[1], 0), at(g, a.r[1], 0), at(g, a.r[1], top), at(f, a.r[1], top), .2);
+  }
+  for (const h of [a.line[0], a.line[a.line.length - 1]]) for (let k = 0; k < rows; k++) {   // 端の側面
+    const p = h(a.r[0] + k), q = h(a.r[0] + k + 1), y = a.y + k * a.rise;
+    if (y > .3) put([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], y, q[1]], [p[0], y, p[1]], .24);
+  }
+  a.mesh = mesh(pos, col, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  a.mesh.userData.area = a;
+  a.tint = new T.Color(a.color);
+  pickable.push(a.mesh);
+}
+
+/* 2階の縁に光のライン */
+{
+  const pos = [];
+  for (const [l, r, y] of [[wing(-1, 45), 20.95, 12.5], [wing(1, 45), 20.95, 12.5], [bowl(47), 20.95, 12.5], [bowl(40), 34.95, 23]])
+    for (let i = 0; i + 1 < l.length; i++) {
+      const p = l[i](r), q = l[i + 1](r);
+      quad(pos, [p[0], y, p[1]], [q[0], y, q[1]], [q[0], y + .16, q[1]], [p[0], y + .16, p[1]]);
+    }
+  mesh(pos, null, new T.MeshBasicMaterial({ color: '#3558c4', side: T.DoubleSide }));
+}
+
+/* ---------- 観客（点の集まり＋席のまわりだけ立体の頭） ---------- */
+const dots = [], sticks = [];
+for (const a of AREAS) a.near = [];
+for (const a of AREAS) {
+  const gap = a.standing ? .62 : .78, dr = a.standing ? .66 : 1;
+  const person = (x, y, z, jitter) => {
+    y += (a.standing ? 1.6 : 1.2) + (rnd() - .5) * jitter;
+    const close = AREAS.find(b => b.eye.distanceToSquared(V(x, y, z)) < 13);
+    if (close) {
+      if (Math.hypot(close.eye.x - x, close.eye.z - z) < .72) return;
+      close.near.push(x, y, z);
+    } else dots.push(x, y, z);
+    if (rnd() < (a.standing ? .2 : .13) && (!close || rnd() < .35)) sticks.push(x + .22, y + .32, z);
+  };
+  for (let r = a.r[0] + .55; r < a.r[1]; r += dr)
+    for (let i = 0; i + 1 < a.line.length; i++) {
+      const p = a.line[i](r), q = a.line[i + 1](r), n = Math.max(1, Math.round(Math.hypot(p[0] - q[0], p[1] - q[1]) / gap));
+      for (let k = 0; k < n; k++) {
+        const t = (k + .5 + (rnd() - .5) * .35 + (a.standing ? (Math.round(r / dr) % 2) * .4 - .2 : 0)) / n;
+        person(lerp(p[0], q[0], t), rowY(a, r), lerp(p[1], q[1], t) + (rnd() - .5) * .2, a.standing ? .2 : .1);
+      }
+    }
+}
+const shared = { px: { value: 1 }, time: { value: 0 }, house: { value: 1 } };
+function points(arr, mat) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
+  const p = new T.Points(g, mat);
+  p.frustumCulled = false;
+  scene.add(p);
+  return p;
+}
+const dotMat = new T.ShaderMaterial({
+  uniforms: shared,
+  vertexShader: `uniform float px, house; varying float glow;
+    void main() {
+      vec4 m = modelViewMatrix * vec4(position, 1.);
+      gl_Position = projectionMatrix * m;
+      gl_PointSize = max(1.3, .36 * px / -m.z);
+      glow = exp(-length(position.xz - vec2(0., -4.)) / 34.) + mix(.1, .3, house);
+    }`,
+  fragmentShader: `varying float glow;
+    void main() {
+      vec2 c = gl_PointCoord * 2. - 1.;
+      float d = dot(c, c);
+      if (d > 1.) discard;
+      float rim = smoothstep(.45, 1., d) * smoothstep(.5, -.7, c.y);
+      gl_FragColor = vec4(vec3(.17, .2, .29) * glow + vec3(.4, .52, .95) * rim * glow, 1.);
+    }`
+});
+points(dots, dotMat);
+for (const a of AREAS) a.nearDots = points(a.near, dotMat);
+points(sticks, new T.ShaderMaterial({
+  uniforms: shared, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  vertexShader: `uniform float px, time; varying float tone;
+    void main() {
+      vec3 p = position;
+      p.x += sin(time * 3.1 + position.z * .25) * .16;
+      vec4 m = modelViewMatrix * vec4(p, 1.);
+      gl_Position = projectionMatrix * m;
+      gl_PointSize = clamp(.34 * px / -m.z, 2.2, 60.);
+      tone = fract(position.x * 7.3 + position.z * 3.1);
+    }`,
+  fragmentShader: `varying float tone;
+    void main() {
+      vec2 c = gl_PointCoord * 2. - 1.;
+      float d = length(vec2(c.x * 2.4, c.y));
+      vec3 k = tone > .75 ? vec3(.85, .9, 1.) : vec3(.3, .49, 1.);
+      gl_FragColor = vec4(k * (smoothstep(.55, .2, d) + smoothstep(1., 0., length(c)) * .35), 1.);
+    }`
+}));
+const crowdMat = new T.MeshLambertMaterial({ color: '#1b1f2b' });
+const heads = new T.InstancedMesh(new T.SphereGeometry(1, 24, 16), crowdMat, Math.max(...AREAS.map(a => a.near.length / 3)) * 2);
+heads.frustumCulled = false;
+scene.add(heads);
+let around = null;
+function surround(a) {                     // 座っている席のまわりだけ、点を立体の頭と肩に置き換える
+  if (a === around) return;
+  if (around) around.nearDots.visible = true;
+  around = a;
+  heads.visible = !!a;
+  if (!a) return;
+  a.nearDots.visible = false;
+  const m = new T.Matrix4(), q = new T.Quaternion(), p = a.near, n = p.length / 3;
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = p.slice(i * 3, i * 3 + 3);
+    heads.setMatrixAt(i * 2, m.compose(V(x, y, z), q, V(.112, .138, .125)));
+    heads.setMatrixAt(i * 2 + 1, m.compose(V(x, y - .42, z), q, V(.235, .3, .15)));
+  }
+  heads.count = n * 2;
+  heads.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- 会場の床と壁 ---------- */
+function paint(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return new T.CanvasTexture(c);
+}
+const radial = (g, x, y, r, stops) => {
+  const k = g.createRadialGradient(x, y, 0, x, y, r);
+  stops.forEach(([o, c]) => k.addColorStop(o, c));
+  g.fillStyle = k;
+  g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+};
+const box = (w, h, d, x, y, z, color) => {
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color }));
+  m.position.set(x, y, z);
+  scene.add(m);
+  return m;
+};
+const floor = new T.Mesh(new T.PlaneGeometry(190, 190), new T.MeshBasicMaterial({
+  map: paint(256, 256, g => radial(g, 128, 88, 126, [[0, '#26356b'], [.35, '#121a34'], [1, '#05060a']]))
+}));
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(0, -.02, 26);
+scene.add(floor);
+let shell;
+{
+  const l = [...steps(-24, CZ, 6, z => side(1, z)), ...steps(0, 90, 12, a => corner(1, a)).slice(1), ...steps(90, 0, 12, a => corner(-1, a)), ...steps(CZ, -24, 6, z => side(-1, z)).slice(1)];
+  l.push(l[0]);
+  const pos = [], col = [];
+  for (let i = 0; i + 1 < l.length; i++) {
+    const p = l[i](45), q = l[i + 1](45);
+    quad(pos, [q[0], 0, q[1]], [p[0], 0, p[1]], [p[0], 40, p[1]], [q[0], 40, q[1]]);
+    for (const y of [0, 0, 1, 0, 1, 1]) col.push(...(y ? [.012, .015, .025] : [.05, .06, .1]));
+  }
+  shell = mesh(pos, col, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide }));
+}
+
+/* ---------- ステージ ---------- */
+const DECK = 2, TOP = 17;
+box(30, DECK, 12, 0, DECK / 2, -6, '#10131c');
+const deck = new T.Mesh(new T.PlaneGeometry(30, 12), new T.MeshBasicMaterial({
+  map: paint(512, 256, (g, w, h) => {
+    g.fillStyle = '#1c2750'; g.fillRect(0, 0, w, h);
+    radial(g, w / 2, h / 2, w * .5, [[0, 'rgba(150,178,255,.75)'], [.5, 'rgba(77,124,255,.3)'], [1, 'rgba(77,124,255,0)']]);
+    g.strokeStyle = 'rgba(5,8,18,.35)'; g.lineWidth = 2;
+    for (let x = 0; x <= w; x += w / 15) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  })
+}));
+deck.rotation.x = -Math.PI / 2;
+deck.position.set(0, DECK + .01, -6);
+scene.add(deck);
+box(30.1, .14, .1, 0, DECK - .05, .03, '#c9d7ff');
+box(20, .5, 3, 0, DECK + .25, -8.8, '#1a2242');
+box(20, .06, .06, 0, DECK + .5, -7.28, '#7f9fff');
+for (const s of [-1, 1]) {
+  box(5.4, 16, .4, s * 17.8, 8, -3, '#0a0c13');        // 袖の黒幕
+  box(1.5, 7.5, 1.3, s * 16.3, 12.2, .6, '#191d29');   // 吊りスピーカー
+  for (let i = 0; i < 9; i++) box(1.52, .06, 1.32, s * 16.3, 8.9 + i * .82, .6, '#06070b');
+}
+
+// 照明の柱と梁
+{
+  const seg = [];
+  const truss = (a, b, u, v) => {
+    const n = Math.round(a.distanceTo(b) / 1.4), c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => u.clone().multiplyScalar(i * .32).addScaledVector(v, j * .32));
+    for (let k = 0; k < 4; k++) {
+      seg.push([a.clone().add(c[k]), b.clone().add(c[k]), .06]);
+      for (let i = 0; i < n; i++) seg.push([a.clone().lerp(b, i / n).add(c[(k + i) % 4]), a.clone().lerp(b, (i + 1) / n).add(c[(k + i + 1) % 4]), .03]);
+    }
+  };
+  const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
+  for (const z of [-1, -9]) truss(V(-15, TOP, z), V(15, TOP, z), Y, Z);
+  for (const s of [-1, 1]) { truss(V(s * 15, 0, .9), V(s * 15, TOP, .9), X, Z); truss(V(s * 15, TOP, -9), V(s * 15, TOP, 1), X, Y); }
+  for (const z of [12, 28]) truss(V(-22, 27, z), V(22, 27, z), Y, Z);
+  const rods = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 5, 1, true), new T.MeshBasicMaterial({ color: '#3a4156' }), seg.length);
+  const m = new T.Matrix4(), q = new T.Quaternion();
+  seg.forEach(([a, b, r], i) => {
+    const d = b.clone().sub(a), l = d.length();
+    rods.setMatrixAt(i, m.compose(a.clone().lerp(b, .5), q.setFromUnitVectors(Y, d.normalize()), V(r, l, r)));
+  });
+  scene.add(rods);
+}
+
+/* ---------- スクリーン ---------- */
+const sc = document.createElement('canvas');
+sc.width = 640; sc.height = 288;
+const sg = sc.getContext('2d'), screenTex = new T.CanvasTexture(sc);
+screenTex.generateMipmaps = false;
+screenTex.minFilter = T.LinearFilter;
+function screen(w, h, x, y, z, turn, u0 = 0, u1 = 1) {
+  const g = new T.PlaneGeometry(w, h), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, lerp(u0, u1, uv.getX(i)));
+  const p = new T.Group(), frame = new T.Mesh(new T.BoxGeometry(w + .5, h + .5, .4), new T.MeshBasicMaterial({ color: '#0b0d14' }));
+  frame.position.z = -.25;
+  p.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: screenTex })), frame);
+  p.position.set(x, y, z);
+  p.rotation.y = turn;
+  scene.add(p);
+}
+screen(22, 9.9, 0, 9.2, -11.2, 0);
+screen(8, 8, -25, 9.6, -3, .22, .275, .725);
+screen(8, 8, 25, 9.6, -3, -.22, .275, .725);
+
+/* ---------- 演者（匿名のシルエット） ---------- */
+const UA = .28, FA = .27, TH = .44, SHIN = .43;
+function joint(a, c, l1, l2, pole) {       // 肘と膝の位置を求める
+  const d = c.clone().sub(a), n = clamp(d.length(), .06, (l1 + l2) * .995);
+  d.normalize();
+  const x = (l1 * l1 - l2 * l2 + n * n) / (2 * n), s = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
+  return [a.clone().addScaledVector(d, x).addScaledVector(s, Math.sqrt(Math.max(0, l1 * l1 - x * x))), a.clone().addScaledVector(d, n)];
+}
+const UP = [.12, .5, .05], HI = [.33, .38, .1], OUT = [.5, .03, .06], HP = [.1, -.42, .06], CH = [-.1, -.08, .25];
+const MOVES = [[UP, HP], [HI, HP], [HP, UP], [HP, HI], [OUT, CH], [CH, OUT], [CH, CH], [HI, HI]];
+const AXIS = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)];
+// 1拍ごとに決めポーズへ動く。戻り値は [始点, 終点, 太さ] の並び
+function pose(beat, flip) {
+  const i = Math.floor(beat) % 8, f = beat % 1, e = Math.min(1, f * 1.7), t = e * e * (3 - 2 * e), hit = Math.sin(Math.PI * f), w = beat * Math.PI / 2;
+  const hip = V(Math.sin(w) * .1 * flip, .87 - .05 * hit, 0), yaw = -Math.sin(w + .6) * .28 * flip, tilt = Math.cos(w) * .09 * flip;
+  const turn = v => v.applyAxisAngle(AXIS[2], tilt).applyAxisAngle(AXIS[1], yaw), up = (x, y, z = 0) => turn(V(x, y, z)).add(hip);
+  const chest = up(0, .42), neck = up(0, .56), head = up(0, .74, .02 + .03 * hit);
+  const parts = [[up(0, .02), up(0, .2), .12], [up(0, .2), chest, .135], [chest, neck, .055], [head, head, .115], [up(0, .78, -.03), up(0, .62, -.07), .115]];
+  for (const s of [-1, 1]) {
+    const k = s === flip ? 0 : 1, a = MOVES[(i + 7) % 8][k], b = MOVES[i][k], sh = up(s * .17, .49);
+    const [el, ha] = joint(sh, sh.clone().add(turn(V(s * lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)))), UA, FA, turn(V(s * .8, -.5, -.35)));
+    const st = Math.max(0, Math.sin(w + (s === flip ? 0 : Math.PI))), th = hip.clone().add(V(s * .09, -.02, 0));
+    const [kn, ft] = joint(th, V(s * (.19 + .05 * st), .08 + .1 * st * hit, .1 * st), TH, SHIN, V(s * .15, 0, 1));
+    parts.push([chest.clone().lerp(sh, .5), sh, .062], [sh, el, .05], [el, ha, .038], [th, kn, .08], [kn, ft, .062], [ft, ft.clone().add(V(s * .02, -.03, .12)), .05]);
+  }
+  return parts;
+}
+const BAND = [[0, -3, 1, 0], [-3.4, -5.4, -1, 0], [3.4, -5.4, 1, 0], [-7, -3.4, 1, 0], [7, -3.4, -1, 0]];
+const COUNT = pose(0, 1).length * BAND.length, bodyMat = new T.MeshLambertMaterial({ color: '#12151f' });
+const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 10, 1, true), bodyMat, COUNT);
+const balls = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), bodyMat, COUNT * 2);
+limbs.frustumCulled = balls.frustumCulled = false;
+scene.add(limbs, balls);
+const M = new T.Matrix4(), Q = new T.Quaternion(), Q0 = new T.Quaternion();
+function dance(time) {
+  const beat = time * 2;
+  let n = 0;
+  for (const [x, z, flip, shift] of BAND) {
+    const o = V(x + Math.sin(time * .4 + x) * .5, DECK + .02, z);
+    for (const [p, q, r] of pose(beat + shift, flip)) {
+      const a = p.clone().multiplyScalar(1.08).add(o), b = q.clone().multiplyScalar(1.08).add(o);
+      const d = b.clone().sub(a), l = Math.max(.001, d.length());
+      limbs.setMatrixAt(n, M.compose(a.clone().lerp(b, .5), Q.setFromUnitVectors(AXIS[1], d.divideScalar(l)), V(r, l, r)));
+      balls.setMatrixAt(n * 2, M.compose(a, Q0, V(r, r, r)));
+      balls.setMatrixAt(n * 2 + 1, M.compose(b, Q0, V(r, r, r)));
+      n++;
+    }
+  }
+  limbs.instanceMatrix.needsUpdate = balls.instanceMatrix.needsUpdate = true;
+}
+function drawScreen(time) {
+  const w = sc.width, h = sc.height;
+  const bg = sg.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#16307f'); bg.addColorStop(.6, '#4d7cff'); bg.addColorStop(1, '#9db8ff');
+  sg.fillStyle = bg; sg.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    const v = .25 + .6 * Math.abs(Math.sin(time * 2.1 + i * 1.7) * Math.cos(time * .9 + i * .6)), a = Math.abs(i - 12.5) / 12.5;
+    sg.fillStyle = `rgba(235,241,255,${.18 + .4 * a})`;
+    sg.fillRect(i * w / 26 + 5, h / 2 - v * h * .42, w / 26 - 10, v * h * .84);
+  }
+  radial(sg, w / 2, h * .5, w * .28, [[0, 'rgba(240,245,255,.95)'], [1, 'rgba(160,190,255,0)']]);
+  // 中央の演者を大きく映す
+  const S = h * .72, X = p => w / 2 + p.x * S, Y = p => h * 1.24 - p.y * S;
+  sg.strokeStyle = sg.fillStyle = '#080b16'; sg.lineCap = 'round';
+  for (const [a, b, r] of pose(time * 2, 1)) {
+    sg.lineWidth = r * 2 * S; sg.beginPath(); sg.moveTo(X(a), Y(a)); sg.lineTo(X(b) + .01, Y(b)); sg.stroke();
+  }
+  screenTex.needsUpdate = true;
+}
+
+/* ---------- 照明 ---------- */
+scene.add(new T.HemisphereLight('#7f9cff', '#0a0c14', .9));
+const backLight = new T.DirectionalLight('#a9beff', 3.2);
+backLight.position.set(0, 14, -22);
+scene.add(backLight);
+
+const beamGeo = new T.CylinderGeometry(.16, 1.75, 1, 28, 1, true).translate(0, -.5, 0);
+const beamMat = bright => new T.ShaderMaterial({
+  uniforms: { color: { value: bright }, power: { value: .5 } },
+  transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  vertexShader: `varying float t; varying vec3 n, e;
+    void main() { t = -position.y; vec4 m = modelViewMatrix * vec4(position, 1.); n = normalMatrix * vec3(normal.x, 0., normal.z); e = -m.xyz; gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `uniform vec3 color; uniform float power; varying float t; varying vec3 n, e;
+    void main() { float f = pow(abs(dot(normalize(n), normalize(e))), 2.2); gl_FragColor = vec4(color * f * pow(1. - t, 1.3) * power, 1.); }`
+});
+const mats = [beamMat(ACCENT.clone()), beamMat(new T.Color('#dfe8ff'))];
+const glowTex = paint(64, 64, g => radial(g, 32, 32, 32, [[0, '#fff'], [.18, '#a9c0ff'], [.5, '#1c2f6e'], [1, '#000']]));
+const beams = [];
+const DOWN = V(0, -1, 0);
+function beam(x, y, z, aim, sway, len, mat) {
+  const m = new T.Mesh(beamGeo, mat);
+  m.position.set(x, y, z);
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false }));
+  s.position.set(x, y, z);
+  s.scale.setScalar(2.4);
+  scene.add(m, s);
+  beams.push({ m, aim, sway, len, k: beams.length });
+}
+for (let i = 0; i < 9; i++) beam(-13 + i * 3.25, TOP - .5, -1, [(-13 + i * 3.25) * .55, DECK, -5], 3, 17, mats[i % 3 === 1 ? 1 : 0]);
+for (let i = 0; i < 6; i++) beam(-12.5 + i * 5, TOP - .5, -9, [(-12.5 + i * 5) * 2.2, 0, 24], 9, 34, mats[0]);
+for (let i = 0; i < 6; i++) beam(-18 + i * 7.2, 26.6, i % 2 ? 12 : 28, [(-18 + i * 7.2) * .7, 0, i % 2 ? 14 : 34], 6, 27, mats[0]);
+{
+  const s = new T.Sprite(new T.SpriteMaterial({ map: paint(128, 128, g => radial(g, 64, 64, 64, [[0, '#23366f'], [.4, '#0e1735'], [1, '#000']])), blending: T.AdditiveBlending, depthWrite: false, depthTest: false }));
+  s.position.set(0, 9, -10);
+  s.scale.set(76, 48, 1);
+  s.renderOrder = -1;
+  scene.add(s);
+}
+function moveLights(time) {
+  for (const b of beams) {
+    const a = time * .6 + b.k * 1.4;
+    const d = V(b.aim[0] + Math.sin(a) * b.sway, b.aim[1], b.aim[2] + Math.cos(a * .8) * b.sway * .5).sub(b.m.position).normalize();
+    b.m.quaternion.setFromUnitVectors(DOWN, d);
+    b.m.scale.set(b.len / 17, b.len, b.len / 17);
+  }
+}
+
+/* ---------- カメラ ---------- */
+const orbit = { az: rad(33), el: rad(36), r: 128, target: V(0, 3, 25) };
+const look = { yaw: 0, pitch: 0, zoom: 1 };
+let mode = 'all', selected = null, hovered = null, flight = null, aspect = 1, fitted = 1, shift = [0, 0], house = 1;
+const view = { pos: V(0, 0, 0), quat: new T.Quaternion(), fov: 45 };
+
+const E = new T.Euler(0, 0, 0, 'YXZ');
+function facing(from, to) {
+  const d = to.clone().sub(from).normalize();
+  return [Math.atan2(-d.x, -d.z), Math.asin(d.y)];
+}
+const fovFor = (v, h) => clamp(2 * Math.atan(Math.max(Math.tan(rad(v) / 2), Math.tan(rad(h) / 2) / aspect)) * 180 / Math.PI, 20, 84);
+function goal() {                          // いまのモードでカメラがあるべき位置と向き
+  if (mode === 'all') {
+    const r = orbit.r * fitted, c = Math.cos(orbit.el);
+    const pos = V(Math.sin(orbit.az) * c, Math.sin(orbit.el), Math.cos(orbit.az) * c).multiplyScalar(r).add(orbit.target);
+    const [y, p] = facing(pos, orbit.target);
+    return { pos, quat: new T.Quaternion().setFromEuler(E.set(p, y, 0)), fov: 42 };
+  }
+  const [y, p] = facing(selected.eye, selected.look);
+  return { pos: selected.eye.clone(), quat: new T.Quaternion().setFromEuler(E.set(clamp(p + look.pitch, -1.35, 1.35), y + look.yaw, 0)), fov: fovFor(54, 56) * look.zoom };
+}
+const FLY = 2000;
+function fly() {
+  const to = goal(), a = view.pos.clone(), dist = a.distanceTo(to.pos);
+  const mid = a.clone().lerp(to.pos, .5);
+  mid.y = Math.max(mid.y, a.y, to.pos.y) + dist * .12;   // 客席を突き抜けないよう少し上を通る
+  flight = { a, mid, q: view.quat.clone(), fov: view.fov, house, start: performance.now() };
+}
+function update(now) {
+  const to = goal(), dark = mode === 'all' ? 1 : 0;
+  if (flight) {
+    const t = clamp((now - flight.start) / FLY, 0, 1), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2, u = 1 - e;
+    view.pos.set(0, 0, 0).addScaledVector(flight.a, u * u).addScaledVector(flight.mid, 2 * u * e).addScaledVector(to.pos, e * e);
+    // 飛んでいる間はステージを見続け、最後に席の向きへ合わせる
+    const [y, p] = facing(view.pos, FOCUS), near = T.MathUtils.smoothstep;
+    view.quat.copy(flight.q).slerp(Q.setFromEuler(E.set(p, y, 0)), near(e, 0, .5)).slerp(to.quat, near(e, .5, 1));
+    view.fov = lerp(flight.fov, to.fov, e);
+    house = lerp(flight.house, dark, e);
+    if (t === 1) flight = null;
+  } else {
+    view.pos.copy(to.pos); view.quat.copy(to.quat); view.fov = to.fov; house = dark;
+  }
+  camera.position.copy(view.pos);
+  camera.quaternion.copy(view.quat);
+  camera.fov = view.fov;
+  camera.updateProjectionMatrix();
+  shared.px.value = renderer.domElement.height / (2 * Math.tan(rad(view.fov) / 2));
+  shared.house.value = house;
+  shell.visible = house < .5;
+  surround(house < .5 ? selected : null);
+  for (const a of AREAS) {                 // 全体表示では色分け、席からは客席を暗く
+    const on = a === selected ? 1 : a === hovered ? .55 : 0;
+    a.mesh.material.color.copy(a.tint).lerp(ACCENT, on * house).multiplyScalar(lerp(.16, 1 + on * .5, house));
+  }
+}
+
+/* ---------- 操作 ---------- */
+function refresh() {
+  $('mode-all').setAttribute('aria-pressed', mode === 'all');
+  $('mode-seat').setAttribute('aria-pressed', mode === 'seat');
+  for (const a of AREAS) a.button.setAttribute('aria-pressed', a === selected);
+}
+function choose(a) {
+  if (a === selected && mode === 'seat') {  // 同じ席なら正面に向き直る
+    if (!flight && (look.yaw || look.pitch || look.zoom !== 1)) { look.yaw = look.pitch = 0; look.zoom = 1; fly(); }
+    return;
+  }
+  selected = a; mode = 'seat';
+  look.yaw = look.pitch = 0; look.zoom = 1;
+  $('name').textContent = a.name;
+  $('dist').textContent = a.dist;
+  $('height').textContent = a.high;
+  $('stars').textContent = '★'.repeat(a.stars) + '☆'.repeat(5 - a.stars);
+  $('stars').setAttribute('aria-label', `見え方の評価 5点中${a.stars}点`);
+  $('comment').textContent = a.comment;
+  $('card').classList.remove('off');
+  hover(null);
+  refresh();
+  const nav = $('areas');
+  if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.button.offsetLeft - (nav.clientWidth - a.button.offsetWidth) / 2, behavior: 'smooth' });
+  fly();
+}
+function overview() {
+  if (mode === 'all') return;
+  mode = 'all';
+  refresh();
+  fly();
+}
+for (const a of AREAS) {
+  const b = a.button = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = `<i style="background:${a.color}"></i>${a.name}`;
+  b.addEventListener('click', () => choose(a));
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && mode === 'all') hovered = a; });
+  b.addEventListener('pointerleave', () => { hovered = null; });
+  $('areas').append(b);
+}
+$('mode-all').addEventListener('click', overview);
+$('mode-seat').addEventListener('click', () => { if (mode === 'all') choose(selected || AREAS[0]); });
+
+const ray = new T.Raycaster(), mouse = new T.Vector2();
+function pick(x, y) {
+  mouse.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
+  ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObjects(pickable, false)[0];
+  return h ? h.object.userData.area : null;
+}
+function hover(a, x, y) {
+  hovered = a;
+  canvas.classList.toggle('hit', !!a);
+  $('tip').style.visibility = a ? 'visible' : 'hidden';
+  if (!a) return;
+  $('tip').textContent = a.name;
+  $('tip').style.transform = `translate(${Math.min(x + 14, innerWidth - 150)}px, ${y + 16}px)`;
+}
+function rotate(dx, dy) {
+  if (mode === 'all') {
+    orbit.az -= dx * .005;
+    orbit.el = clamp(orbit.el + dy * .004, rad(14), rad(86));
+  } else {                                 // 画面をつかんで動かす感覚で見回す
+    const k = rad(view.fov) / innerHeight;
+    look.yaw += dx * k;
+    look.pitch = clamp(look.pitch + dy * k, -1.2, 1.2);
+  }
+}
+function zoom(k) {
+  if (mode === 'all') orbit.r = clamp(orbit.r * k, 48, 190);
+  else look.zoom = clamp(look.zoom * k, .55, 1.15);
+}
+const fingers = new Map();
+let moved = 0;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  if (!fingers.size) moved = 0;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size > 1) moved = 99;
+  hover(null);
+});
+canvas.addEventListener('pointermove', e => {
+  const p = fingers.get(e.pointerId);
+  if (!p) {
+    if (e.pointerType === 'mouse' && !flight) hover(mode === 'all' ? pick(e.clientX, e.clientY) : null, e.clientX, e.clientY);
+    return;
+  }
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
+  const span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+  const before = fingers.size === 2 ? span() : 0;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.hypot(dx, dy);
+  if (fingers.size === 2) zoom(before / span());
+  else if (moved > 6) { canvas.classList.add('drag'); rotate(dx, dy); }
+});
+const release = e => {
+  if (!fingers.delete(e.pointerId)) return;
+  if (fingers.size) return;
+  canvas.classList.remove('drag');
+  if (e.type === 'pointerup' && moved <= 6) { const a = pick(e.clientX, e.clientY); if (a) choose(a); }
+};
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointerleave', () => hover(null));
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -200, 200) * .0012)); }, { passive: false });
+canvas.addEventListener('keydown', e => {
+  const k = { ArrowLeft: [30, 0], ArrowRight: [-30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key];
+  if (k) { e.preventDefault(); rotate(...k); }
+  else if (e.key === '+' || e.key === ';') zoom(.9);
+  else if (e.key === '-') zoom(1.1);
+});
+
+/* ---------- 画面サイズと描画 ---------- */
+function resize() {
+  const w = innerWidth, h = innerHeight, phone = w <= 760;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  aspect = w / h;
+  camera.aspect = aspect;
+  fitted = Math.max(1, 1.25 / aspect);     // 縦長の画面では引いて全体を入れる
+  // パネルに隠れない位置を画面の中心にする
+  shift = phone ? [0, 60] : [-90, -10];
+  camera.setViewOffset(w, h, shift[0], shift[1], w, h);
+}
+addEventListener('resize', resize);
+if (innerWidth < innerHeight) orbit.el = rad(50);
+resize();
+refresh();
+let tick = 0;
+renderer.setAnimationLoop(now => {
+  const time = calm ? 1.2 : now / 1000;
+  shared.time.value = time;
+  update(performance.now());
+  if (!calm || !tick) { dance(time); moveLights(time); if (tick % 2 === 0) drawScreen(time); }
+  tick++;
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
