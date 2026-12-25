@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>席からの見え方シミュレーション｜Kアリーナ横浜</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0b; --panel: #141416; --line: #2c2c30;
+  --text: #f3f3f1; --sub: #a6a6a4; --accent: #ff5a36;
+  --s: #f0f0ee; --r: #c2c2c0; --a: #929290; --b: #626262; --c: #3a3a3c; --st: #161618;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--bg); color: var(--text); line-height: 1.6;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+header { border-bottom: 1px solid var(--line); padding: 16px 24px; }
+h1 { font-size: 20px; font-weight: 700; line-height: 1.4; }
+header p { font-size: 13px; color: var(--sub); }
+h2 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+main {
+  display: grid; grid-template-columns: 184px minmax(0, 1fr) minmax(360px, 460px);
+  gap: 32px; max-width: 1440px; margin: 0 auto; padding: 24px; align-items: start;
+}
+
+/* 凡例 */
+.legend ul { list-style: none; padding: 0; }
+.legend li {
+  display: grid; grid-template-columns: 14px 1fr; column-gap: 10px; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.legend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid transparent; }
+.legend b { grid-column: 2; font-size: 15px; font-variant-numeric: tabular-nums; }
+.legend li.on span, .legend li.on b { color: var(--accent); }
+.g-S { background: var(--s); } .g-R { background: var(--r); } .g-A { background: var(--a); }
+.g-B { background: var(--b); } .g-C { background: var(--c); }
+.legend i.g-C { border-color: #6c6c6e; }
+.legend i.g-ST { background: var(--st); border: 1px dashed #b0b0ae; }
+
+/* 座席表 */
+.map svg { display: block; width: 100%; max-width: 900px; max-height: calc(100vh - 160px); margin: 0 auto; }
+.stage { fill: #0a0a0b; stroke: var(--text); stroke-width: 4; }
+.stage-label { fill: var(--text); font-size: 54px; font-weight: 700; letter-spacing: .12em; }
+.level { fill: var(--sub); font-size: 50px; font-weight: 700; }
+svg text { text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.area { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.area path { stroke: transparent; stroke-width: 6; transition: fill .15s; }
+.area text { font-size: 50px; font-weight: 700; fill: #0a0a0b; }
+.area .grade { font-size: 58px; }
+.area[data-grade="S"] path { fill: var(--s); }
+.area[data-grade="R"] path { fill: var(--r); }
+.area[data-grade="A"] path { fill: var(--a); }
+.area[data-grade="B"] path { fill: var(--b); }
+.area[data-grade="C"] path { fill: var(--c); stroke: #6c6c6e; stroke-width: 3; }
+.area[data-grade="ST"] path { fill: var(--st); stroke: #b0b0ae; stroke-width: 4; stroke-dasharray: 16 11; }
+.area[data-grade="B"] text, .area[data-grade="C"] text, .area[data-grade="ST"] text { fill: #fff; }
+.area[data-grade="ST"] text { font-size: 46px; }
+@media (hover: hover) { .area:hover path { stroke: var(--accent); stroke-width: 9; stroke-dasharray: none; } }
+.area:focus-visible path { stroke: #fff; stroke-width: 13; stroke-dasharray: none; }
+.area[aria-pressed="true"] path { fill: var(--accent); }
+.area[aria-pressed="true"] text { visibility: hidden; }  /* 席の印と重なるため隠す */
+#pin { pointer-events: none; }
+
+/* アリーナの形式 */
+fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin-bottom: 12px; font-size: 14px; }
+legend { float: left; color: var(--sub); }
+fieldset label { display: flex; align-items: center; gap: 7px; min-height: 32px; cursor: pointer; }
+input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.note { margin-top: 14px; font-size: 13px; color: var(--sub); }
+
+/* 見え方 */
+.view canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: #050506; border-radius: 6px; }
+.info { padding: 16px 0; }
+.info .name { font-size: 18px; font-weight: 700; line-height: 1.4; }
+.info .price { font-size: 26px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.dist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 14px; color: var(--sub); }
+.dist strong { color: var(--text); font-size: 16px; }
+button {
+  font: inherit; font-weight: 700; min-height: 50px; width: 100%; border-radius: 6px; cursor: pointer;
+  border: 0; background: var(--accent); color: #0a0a0b; -webkit-tap-highlight-color: transparent;
+}
+button:hover { background: #ff7354; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* 確認画面 */
+dialog {
+  margin: auto; width: min(420px, calc(100vw - 32px)); padding: 24px; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .75); }
+dialog h2 { font-size: 18px; }
+dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+dt { color: var(--sub); flex: none; }
+dd { font-weight: 700; text-align: right; }
+.notice { margin: 20px 0; font-weight: 700; color: var(--accent); }
+.notice span { display: inline-block; }
+
+@media (max-width: 1080px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; }
+  .legend { grid-column: 1 / -1; }
+  .legend h2 { display: none; }
+  .legend ul { display: grid; grid-template-columns: repeat(6, auto); gap: 0 16px; }
+}
+@media (max-width: 760px) {
+  header { padding: 12px 16px; }
+  h1 { font-size: 17px; }
+  main { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 24px; gap: 16px; }
+  .legend ul { grid-template-columns: repeat(3, auto); gap: 0 12px; }
+  .legend li { padding: 5px 0; font-size: 12px; column-gap: 7px; }
+  .legend b { font-size: 13px; line-height: 1.3; }
+  .map h2 { margin-bottom: 6px; }
+  .map svg { max-height: none; min-height: 0; }
+}
+</style>
+</head>
+<body>
+<header><h1>席からの見え方シミュレーション</h1><p>Kアリーナ横浜（非公式の試作）</p></header>
+<main>
+  <section class="legend" aria-label="価格">
+    <h2>価格</h2>
+    <ul id="legend"></ul>
+  </section>
+  <section class="map">
+    <h2>座席表から席を選んでください</h2>
+    <fieldset>
+      <legend>アリーナ前方</legend>
+      <label><input type="radio" name="floor" value="S" checked>座席</label>
+      <label><input type="radio" name="floor" value="ST">スタンディング</label>
+    </fieldset>
+    <svg id="map" viewBox="-900 -125 1800 1225" role="group" aria-label="座席表">
+      <path class="stage" d="M-160-110H160V-8H-160Z"/>
+      <text class="stage-label" x="0" y="-58">ステージ</text>
+      <text class="level" x="0" y="376">レベル1</text>
+      <g id="areas"></g>
+      <g id="pin"><circle r="26" fill="#0a0a0b"/><circle r="12" fill="#fff"/></g>
+    </svg>
+  </section>
+  <section class="view">
+    <h2>この席からの見え方</h2>
+    <canvas id="view" role="img"></canvas>
+    <div class="info" aria-live="polite">
+      <p class="name" id="name"></p>
+      <p class="price" id="price"></p>
+      <p class="dist">ステージまでの距離感 <strong id="dist"></strong><span id="meters"></span></p>
+    </div>
+    <button type="button" id="reserve">この席を予約する</button>
+    <p class="note">見え方と距離は、公開情報をもとにした推計です。実際とは異なる場合があります。ステージの形は一例で、価格は仮の設定です。</p>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="dlg-title">
+  <h2 id="dlg-title">予約内容の確認</h2>
+  <dl>
+    <div><dt>エリア</dt><dd id="dlg-name"></dd></div>
+    <div><dt>価格</dt><dd id="dlg-price"></dd></div>
+  </dl>
+  <p class="notice"><span>これはデモ画面です。</span><span>実際の予約はできません</span></p>
+  <button type="button" id="close">閉じる</button>
+</dialog>
+
+<script>
+'use strict';
+/* 座標の単位はメートル。x=左右（客席から見て右が+）、y=高さ、z=ステージ前端からの奥行き。
+   座席表は 1m = 10 目盛りで同じ座標を使うので、クリックした点がそのまま視点になる。 */
+const $ = id => document.getElementById(id);
+const PRICES = {
+  S: ['S席', 17000], R: ['R席', 15000], A: ['A席', 13000],
+  B: ['B席', 11000], C: ['C席', 9000], ST: ['スタンディング', 6500]
+};
+const yen = n => n.toLocaleString('ja-JP') + '円';
+/* 会場の形（すべて推計）。客席はステージ後方の点を中心にした扇形。
+   d = 中央の席からステージ中央までの距離。列数と距離は公開記事の目安に合わせ、高さと傾斜は推定。 */
+const CENTER_Z = -28, STAGE_Z = -3, OFFSET = STAGE_Z - CENTER_Z;
+const LEVELS = {
+  1: { base: 0, slope: 0, d0: 6 },
+  3: { base: 3, slope: .35, d0: 45 },
+  5: { base: 14, slope: .5, d0: 70.5 },
+  7: { base: 24, slope: .6, d0: 86.2 }
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- エリア定義 ---------- */
+const AREAS = [];
+const add = (level, grade, name, label, a0, a1, d0, d1) =>
+  AREAS.push({ level, grade, name, label, a0, a1, r0: d0 + OFFSET, r1: d1 + OFFSET });
+
+add(1, 'S', 'レベル1 アリーナ前方 左', 'S', -24, 0, 6, 20);
+add(1, 'S', 'レベル1 アリーナ前方 右', 'S', 0, 24, 6, 20);
+AREAS[0].floor = 'A'; AREAS[1].floor = 'B';   // スタンディングに切り替わるエリア
+const SPLIT = [[-40, -25, '左端'], [-25, -10, '左'], [-10, 10, '中央'], [10, 25, '右'], [25, 40, '右端']];
+for (const [a0, a1, where] of SPLIT) {
+  const mid = where === '中央';
+  add(1, 'S', `レベル1 アリーナ後方 ${where}`, 'S', a0, a1, 21.5, 36);
+  add(3, 'R', `レベル3 ロアースタンド ${where}`, mid ? 'レベル3' : 'R', a0, a1, 45, 69.3);
+  add(5, 'A', `レベル5 ミドルスタンド ${where}`, mid ? 'レベル5' : 'A', a0, a1, 70.5, mid ? 84.8 : 91.5);
+  add(7, mid ? 'B' : 'C', `レベル7 アッパースタンド ${where}`, mid ? 'レベル7' : 'C', a0, a1, mid ? 86.2 : 93, mid ? 110 : 111);
+}
+
+// エリア内の位置 (r=中心からの半径, u=0〜1 横方向) → [x, z]
+function ringPoint(a, r, u) {
+  const pad = .6 / r;                    // 隣のエリアとのすき間
+  const t = lerp(a.a0 * Math.PI / 180 + pad, a.a1 * Math.PI / 180 - pad, u);
+  return [r * Math.sin(t), CENTER_Z + r * Math.cos(t)];
+}
+function ground(a, x, z) {
+  const l = LEVELS[a.level];
+  return l.base + (Math.hypot(x, z - CENTER_Z) - OFFSET - l.d0) * l.slope;
+}
+const eyeHeight = a => a.grade === 'ST' ? 1.72 : 1.3;
+const fullName = a => a.grade === 'ST' ? `スタンディング${a.floor}` : `${PRICES[a.grade][0]} ${a.name}`;
+
+for (const a of AREAS) {
+  const n = 10;
+  a.inner = []; a.outer = [];
+  for (let i = 0; i <= n; i++) {
+    a.inner.push(ringPoint(a, a.r0, i / n));
+    a.outer.push(ringPoint(a, a.r1, i / n));
+  }
+  a.outline = [...a.inner, ...a.outer.slice().reverse()];
+  a.center = ringPoint(a, (a.r0 + a.r1) / 2, .5);
+}
+
+/* ---------- 観客の配置（毎回同じ並びになる擬似乱数） ---------- */
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function seatCrowd(a) {
+  const standing = a.grade === 'ST', gap = standing ? .62 : .8, row = standing ? .7 : .85;
+  a.heads = [];
+  for (let r = a.r0 + .3; r < a.r1; r += row) {
+    const n = Math.floor(r * (a.a1 - a.a0) * Math.PI / 180 / gap);
+    for (let i = 0; i < n; i++) {
+      const [x, z] = ringPoint(a, r, (i + rnd() * .3 + .35) / n);
+      a.heads.push({
+        x, z: z + (rnd() - .5) * (standing ? .25 : .08),
+        y: ground(a, x, z) + (standing ? 1.62 : 1.22) + (rnd() - .5) * (standing ? .2 : .1),
+        up: rnd() < (standing ? .13 : .06),   // ペンライトを上げている人
+        hue: rnd() < .7, tilt: (rnd() - .5) * .5
+      });
+    }
+  }
+}
+AREAS.forEach(seatCrowd);
+
+/* ---------- 一人称視点の描画 ---------- */
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const back = document.createElement('canvas'), front = document.createElement('canvas');
+const NEAR = .4, HORIZON = .57, TARGET = [0, 4.2, STAGE_Z], ACCENT = '255,90,54';
+let W = 0, H = 0, F = 0, cam = null;
+
+function setCamera(p) {
+  const d = TARGET.map((v, i) => v - p[i]), l = Math.hypot(...d);
+  const f = d.map(v => v / l), h = Math.hypot(f[0], f[2]);
+  const r = [-f[2] / h, 0, f[0] / h];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  cam = { p, f, r, u };
+}
+function toCam(x, y, z) {
+  const a = x - cam.p[0], b = y - cam.p[1], c = z - cam.p[2], { r, u, f } = cam;
+  return [a * r[0] + b * r[1] + c * r[2], a * u[0] + b * u[1] + c * u[2], a * f[0] + b * f[1] + c * f[2]];
+}
+const toScreen = c => [W / 2 + c[0] * F / c[2], H * HORIZON - c[1] * F / c[2]];
+function project(x, y, z) {
+  const c = toCam(x, y, z);
+  return c[2] < NEAR ? null : [...toScreen(c), F / c[2]];
+}
+// 立体の面を塗る（視点より後ろの部分は切り取る）
+function face(g, pts, fill) {
+  const c = pts.map(p => toCam(...p)), out = [];
+  c.forEach((p, i) => {
+    const q = c[(i + 1) % c.length];
+    if (p[2] >= NEAR) out.push(toScreen(p));
+    if ((p[2] >= NEAR) !== (q[2] >= NEAR)) {
+      const t = (NEAR - p[2]) / (q[2] - p[2]);
+      out.push(toScreen([lerp(p[0], q[0], t), lerp(p[1], q[1], t), NEAR]));
+    }
+  });
+  if (out.length < 3) return;
+  g.beginPath();
+  out.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+const wall = (x0, x1, y0, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+
+const DECK = 1.9, TRUSS = 14.5;
+
+function drawBack(g) {
+  g.fillStyle = '#060607'; g.fillRect(0, 0, W, H);
+  const c = project(0, 6, -8);
+  const glow = g.createRadialGradient(c[0], c[1], 0, c[0], c[1], Math.max(c[2] * 36, W * .3));
+  glow.addColorStop(0, `rgba(${ACCENT},.34)`); glow.addColorStop(.45, `rgba(${ACCENT},.10)`); glow.addColorStop(1, `rgba(${ACCENT},0)`);
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  face(g, [[-46, 0, -12], [46, 0, -12], [46, 0, 42], [-46, 0, 42]], '#0c0b0c');
+}
+
+function drawStage(g, t) {
+  // 左右のサイドスクリーン
+  for (const s of [-1, 1]) {
+    face(g, wall(s * 17.7, s * 28.3, 4.7, 12.3, -7), '#1c1c1f');
+    face(g, wall(s * 18, s * 28, 5, 12, -7), '#8f3a28');
+    const cx = s * 23, bust = [];
+    for (let i = 0; i <= 20; i++) {       // スクリーンに映る演者の顔まわり
+      const a = i / 20 * Math.PI * 2;
+      bust.push([cx + Math.sin(a) * 1.3, 9.2 + Math.cos(a) * 1.65, -7]);
+    }
+    face(g, [[cx - 2.9, 5, -7], [cx - 2.4, 6.7, -7], [cx - .7, 7.5, -7], [cx + .7, 7.5, -7], [cx + 2.4, 6.7, -7], [cx + 2.9, 5, -7]], '#160a08');
+    face(g, bust, '#160a08');
+  }
+  // 背面スクリーン
+  face(g, wall(-14.8, 14.8, DECK, 13, -9.5), '#1c1c1f');
+  face(g, wall(-14.5, 14.5, 2.2, 12.7, -9.5), '#a53f28');
+  for (let i = 0; i < 20; i++) {
+    const x = -14.5 + i * 1.45, d = 1 - Math.abs(i - 9.5) / 10;
+    const h = 1.5 + 7 * d * (.65 + .35 * Math.sin(t * 2.2 + i * 1.7));
+    face(g, wall(x + .2, x + 1.25, 7.4 - h / 2, 7.4 + h / 2, -9.5), `rgba(255,${190 + d * 50 | 0},${170 + d * 60 | 0},${.35 + d * .5})`);
+  }
+  // 舞台
+  face(g, [[-16, DECK, -10], [16, DECK, -10], [16, DECK, 0], [-16, DECK, 0]], '#55291f');
+  face(g, [[-9, DECK, -8], [9, DECK, -8], [12, DECK, -.6], [-12, DECK, -.6]], '#7b3727');
+  if (cam.p[0] < -16) face(g, [[-16, 0, -10], [-16, DECK, -10], [-16, DECK, 0], [-16, 0, 0]], '#151316');
+  if (cam.p[0] > 16) face(g, [[16, 0, -10], [16, DECK, -10], [16, DECK, 0], [16, 0, 0]], '#151316');
+  face(g, wall(-16, 16, 0, DECK, 0), '#1b191c');
+  face(g, wall(-16, 16, DECK - .14, DECK, .01), '#ffd9cf');
+  // 照明の骨組み
+  for (const s of [-1, 1]) face(g, wall(s * 15.6, s * 16.1, DECK, TRUSS, -1), '#2a292c');
+  face(g, wall(-16.1, 16.1, TRUSS - .3, TRUSS + .3, -1), '#2a292c');
+
+  drawBeams(g, t, 0);
+  [[-3.6, -5], [3.6, -5], [-7.2, -3], [7.2, -3], [0, -2.4]].forEach(([x, z], i) => performer(g, x, z, i, t));
+  drawBeams(g, t, 1);
+}
+
+function drawBeams(g, t, pass) {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 11; i++) {
+    if (i % 2 !== pass) continue;
+    const x = -14 + i * 2.8, white = i % 5 === 0;
+    const a = project(x, TRUSS - .4, -1);
+    const b = project(x * .55 + Math.sin(t * .7 + i * 1.3) * 3, DECK, -3.5 + Math.cos(t * .5 + i) * 2);
+    if (!a || !b) continue;
+    const col = white ? '255,236,228' : ACCENT, w = 1.5 * b[2];
+    const grad = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+    grad.addColorStop(0, `rgba(${col},${pass ? .4 : .55})`); grad.addColorStop(1, `rgba(${col},.03)`);
+    const n = Math.max(.6, .14 * a[2]);
+    g.fillStyle = grad; g.beginPath();
+    g.moveTo(a[0] - n, a[1]); g.lineTo(a[0] + n, a[1]); g.lineTo(b[0] + w, b[1]); g.lineTo(b[0] - w, b[1]); g.fill();
+    g.fillStyle = `rgba(${col},.16)`;
+    g.beginPath(); g.ellipse(b[0], b[1], w, w * .3, 0, 0, 7); g.fill();
+    const R = 1.1 * a[2], halo = g.createRadialGradient(a[0], a[1], 0, a[0], a[1], R);
+    halo.addColorStop(0, 'rgba(255,255,255,.95)'); halo.addColorStop(.22, `rgba(${col},.6)`); halo.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = halo; g.beginPath(); g.arc(a[0], a[1], R, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
+// 演者のシルエット。1 = 1m の座標で描く
+function performer(g, x, z, i, t) {
+  const p = project(x + Math.sin(t * .9 + i) * .25, DECK, z);
+  if (!p) return;
+  const beat = Math.sin(t * 4 + i * .4), arm = Math.sin(t * 2 + i * 1.1);
+  g.save(); g.translate(p[0], p[1]); g.scale(p[2] * 1.12, -p[2] * 1.12);
+  g.lineCap = g.lineJoin = 'round';
+  const limb = (w, ...q) => { g.lineWidth = w; g.beginPath(); q.forEach((v, k) => k ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); };
+  const lift = i % 2 ? 1 : -1, bob = Math.abs(beat) * .04;
+  const body = (grow) => {
+    limb(.17 + grow, [-.1, .88 - bob], [-.2, .45], [-.24, .06]);
+    limb(.17 + grow, [.1, .88 - bob], [.24, .47], [.3, .06]);
+    limb(.13 + grow, [-.2, 1.4 - bob], [-.42, 1.15], lift < 0 ? [-.6, 1.55 + arm * .25] : [-.36, .9]);
+    limb(.13 + grow, [.2, 1.4 - bob], [.42, 1.15], lift > 0 ? [.6, 1.55 + arm * .25] : [.16, 1.42]);
+    g.lineWidth = .1 + grow; g.beginPath();
+    g.moveTo(-.21, 1.42 - bob); g.lineTo(.21, 1.42 - bob); g.lineTo(.13, 1.08); g.lineTo(.2, .84); g.lineTo(-.2, .84); g.lineTo(-.13, 1.08);
+    g.closePath(); g.fill(); g.stroke();
+    limb(.1 + grow, [0, 1.45 - bob], [0, 1.58 - bob]);
+    g.beginPath(); g.ellipse(0, 1.68 - bob, .125 + grow / 2, .15 + grow / 2, 0, 0, 7); g.fill();
+  };
+  g.fillStyle = g.strokeStyle = 'rgba(255,214,200,.75)'; body(.045);   // 逆光の縁取り
+  g.fillStyle = g.strokeStyle = '#0a0607'; body(0);
+  g.restore();
+}
+
+function drawCrowd(g) {
+  g.clearRect(0, 0, W, H);
+  // 遠いエリアから順に描く。自分のいるエリアは最後
+  const order = AREAS.map(a =>
+    [a === selected ? -1 : Math.hypot(a.center[0] - cam.p[0], a.center[1] - cam.p[2]), a]
+  ).sort((p, q) => q[0] - p[0]);
+
+  for (const [, a] of order) {
+    if (a.level > 1) {
+      const y0 = ground(a, ...a.inner[0]), y1 = ground(a, ...a.outer[0]);
+      const drop = a.level > 3 ? 1.8 : 1.2;
+      for (let i = 0; i < a.inner.length - 1; i++) {
+        const [p, q, r, s] = [a.inner[i], a.inner[i + 1], a.outer[i + 1], a.outer[i]];
+        face(g, [[p[0], y0 - drop, p[1]], [q[0], y0 - drop, q[1]], [q[0], y0 + .1, q[1]], [p[0], y0 + .1, p[1]]], '#1a181a');
+        face(g, [[p[0], y0, p[1]], [q[0], y0, q[1]], [r[0], y1, r[1]], [s[0], y1, s[1]]], '#0e0d0f');
+      }
+    }
+    const near = [];
+    for (const h of a.heads) {
+      const c = toCam(h.x, h.y, h.z);
+      if (c[2] < 1.15) continue;
+      const s = F / c[2], x = W / 2 + c[0] * s, y = H * HORIZON - c[1] * s;
+      if (x < -s || x > W + s || y < -s || y > H + s) continue;
+      if (c[2] > 45) dot(g, c[2], x, y, s, h);   // 遠くの人は点で描く
+      else near.push([c[2], x, y, s, h]);
+    }
+    near.sort((p, q) => q[0] - p[0]);
+    for (const [d, x, y, s, h] of near) person(g, d, x, y, s, h, a.grade === 'ST');
+  }
+}
+
+const FAR = Array.from({ length: 41 }, (_, i) => `rgb(${46 + i * .3 | 0},${36 + i * .2 | 0},${37 + i * .2 | 0})`);
+function dot(g, d, x, y, s, h) {
+  const r = .13 * s;
+  g.fillStyle = FAR[clamp(d - 45, 0, 40) | 0];
+  g.fillRect(x - r, y - r, r * 2, r * 2.2);
+  g.fillRect(x - r * 1.9, y + r * 1.2, r * 3.8, r * 1.6);
+  if (h.up) {
+    g.fillStyle = h.hue ? `rgb(${ACCENT})` : '#fff0ea';
+    g.fillRect(x + r, y - .5 * s, Math.max(1, .06 * s), Math.max(2, .3 * s));
+  }
+}
+
+function person(g, d, x, y, s, h, standing) {
+  const r = .125 * s, k = clamp(d / 40, 0, 1);
+  const col = `rgb(${lerp(9, 58, k) | 0},${lerp(8, 44, k) | 0},${lerp(10, 44, k) | 0})`;
+  if (h.up) {                            // 上げた腕とペンライト
+    const hx = x + (.24 + h.tilt * .3) * s, hy = y - .34 * s, tx = hx + h.tilt * .2 * s, ty = hy - .26 * s;
+    g.lineCap = 'round';
+    if (r > 1.5) {
+      g.strokeStyle = col; g.lineWidth = .085 * s;
+      g.beginPath(); g.moveTo(x + .2 * s, y + .3 * s); g.lineTo(hx, hy); g.stroke();
+    }
+    const c = h.hue ? ACCENT : '255,240,234';
+    g.strokeStyle = `rgba(${c},.25)`; g.lineWidth = Math.max(2.2, .12 * s);
+    g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+    g.strokeStyle = `rgb(${c})`; g.lineWidth = Math.max(1, .04 * s);
+    g.beginPath(); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+  }
+  g.fillStyle = col;
+  if (r < 1.6) { g.fillRect(x - r, y - r, r * 2, r * 2.3); g.fillRect(x - r * 1.9, y + r, r * 3.8, r * 2); return; }
+  g.beginPath();
+  g.ellipse(x, y, r * .92, r * 1.12, 0, 0, 7);
+  g.fill();
+  g.beginPath();
+  const b = y + (standing ? 1.1 : .75) * s;
+  g.moveTo(x - .23 * s, b); g.lineTo(x - .23 * s, y + .3 * s);
+  g.quadraticCurveTo(x - .21 * s, y + .19 * s, x - .06 * s, y + .16 * s); g.lineTo(x + .06 * s, y + .16 * s);
+  g.quadraticCurveTo(x + .21 * s, y + .19 * s, x + .23 * s, y + .3 * s); g.lineTo(x + .23 * s, b);
+  g.fill();
+  // ステージの光を受けた輪郭
+  g.strokeStyle = `rgba(255,150,120,${.5 - k * .3})`; g.lineWidth = clamp(r * .09, .5, 2);
+  g.beginPath(); g.ellipse(x, y, r * .92, r * 1.12, 0, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+}
+
+/* ---------- 視点の移動とアニメーション ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const MOVE_MS = 500;
+let at = null, selected = null, pos = null, from = null, to = null, startAt = 0, dirty = true;
+
+function resize() {
+  const box = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
+  if (!w || !h || (w === W && h === H)) return;
+  W = w; H = h; F = W * .9;
+  for (const c of [canvas, back, front]) { c.width = W; c.height = H; }
+  dirty = true;
+}
+let lastStage = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  resize();
+  if (!W) return;
+  if (to) {
+    const t = clamp((now - startAt) / MOVE_MS, 0, 1), e = t * t * (3 - 2 * t);
+    pos = from.map((v, i) => lerp(v, to[i], e));
+    if (t === 1) to = null;
+    dirty = true;
+  }
+  if (!dirty && (reduce.matches || now - lastStage < 30)) return;
+  if (dirty) {                           // 客席は視点が動いたときだけ描き直す
+    setCamera(pos);
+    drawBack(back.getContext('2d'));
+    drawCrowd(front.getContext('2d'));
+    dirty = false;
+  }
+  lastStage = now;
+  ctx.drawImage(back, 0, 0);
+  drawStage(ctx, reduce.matches ? 1 : now / 1000);
+  ctx.drawImage(front, 0, 0);
+}
+
+/* ---------- 選択 ---------- */
+function select(a, [x, z] = a.center) {
+  selected = a;
+  for (const b of AREAS) b.el.setAttribute('aria-pressed', b === a);
+  for (const li of $('legend').children) li.classList.toggle('on', li.dataset.grade === a.grade);
+  $('pin').setAttribute('transform', `translate(${x * 10} ${z * 10})`);
+
+  const eye = [x, ground(a, x, z) + eyeHeight(a), z];
+  const d = Math.hypot(eye[0] - TARGET[0], eye[1] - TARGET[1], eye[2] - TARGET[2]);
+  const feel = d < 40 ? '近い' : d < 75 ? '普通' : '遠い';
+  $('name').textContent = fullName(a);
+  $('price').textContent = yen(PRICES[a.grade][1]);
+  $('dist').textContent = feel;
+  $('meters').textContent = `約${Math.round(d)}m（推計）`;
+  at = [x, z];
+  canvas.setAttribute('aria-label', `${fullName(a)}から見たステージ。距離感は${feel}`);
+
+  if (!pos || reduce.matches) { pos = eye; to = null; }
+  else { from = pos; to = eye; startAt = performance.now(); }
+  dirty = true;
+}
+
+/* ---------- 画面の組み立て ---------- */
+for (const [g, [label, price]] of Object.entries(PRICES)) {
+  const li = document.createElement('li');
+  li.dataset.grade = g;
+  li.innerHTML = `<i class="g-${g}"></i><span>${label}</span><b>${yen(price)}</b>`;
+  $('legend').append(li);
+}
+function paint(a) {
+  const text = a.el.querySelector('text');
+  a.el.dataset.grade = a.grade;
+  a.el.setAttribute('aria-label', `${fullName(a)} ${yen(PRICES[a.grade][1])}`);
+  text.textContent = a.grade === 'ST' ? `立見${a.floor}` : a.label;
+  text.classList.toggle('grade', a.label.length === 1 && a.grade !== 'ST');
+}
+for (const input of document.getElementsByName('floor')) {
+  input.addEventListener('change', () => {
+    for (const a of AREAS) if (a.floor) { a.grade = input.value; seatCrowd(a); paint(a); }
+    select(selected, at);
+  });
+}
+const NS = 'http://www.w3.org/2000/svg';
+for (const a of AREAS) {
+  const el = a.el = document.createElementNS(NS, 'g');
+  el.setAttribute('class', 'area');
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+    const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M' + a.outline.map(p => p.map(v => (v * 10).toFixed(1)).join(' ')).join('L') + 'Z');
+  el.append(path);
+  const text = document.createElementNS(NS, 'text');
+  text.setAttribute('x', a.center[0] * 10);
+  text.setAttribute('y', a.center[1] * 10);
+  el.append(text);
+  paint(a);
+  el.addEventListener('click', e => {
+    const m = path.getScreenCTM();
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    select(a, path.isPointInFill(p) ? [p.x / 10, p.y / 10] : a.center);
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(a); }
+  });
+  $('areas').append(el);
+}
+
+$('reserve').addEventListener('click', () => {
+  $('dlg-name').textContent = fullName(selected);
+  $('dlg-price').textContent = yen(PRICES[selected.grade][1]);
+  $('dialog').showModal();
+});
+$('close').addEventListener('click', () => $('dialog').close());
+$('dialog').addEventListener('click', e => {      // 枠の外を押しても閉じる
+  if (e.target !== $('dialog')) return;
+  const b = $('dialog').getBoundingClientRect();
+  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('dialog').close();
+});
+
+document.getElementsByName('floor')[0].checked = true;   // 再読み込み時に選択が残るのを防ぐ
+select(AREAS.find(a => a.name === 'レベル3 ロアースタンド 中央'));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
