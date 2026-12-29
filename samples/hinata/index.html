@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>炭火居酒屋 ひなた</title>
+<meta name="claude:search" content="飲食店向けの1ページサイトの見本です。架空の炭火居酒屋を題材に、メニュー、混み具合のグラフ、営業時間、予約と電話のボタンをスマホで見せます。黒に近い背景と炭火のオレンジで、動きのあるデザインです。">
+<script>
+/* ============================================================
+   ここだけ書き換えれば、別のお店のサイトになります
+   ============================================================ */
+const SHOP = {
+  // ---- お店 ----
+  kind: "炭火居酒屋",
+  name: "ひなた",                       // 縦書きで大きく出ます（2〜5文字が見やすい）
+  intro: "炭火の焼き鳥と日本酒。\n仕事帰りに、\nふらりとどうぞ。",  // \n で改行
+
+  // ---- 色 ----
+  colors: {
+    bg: "#130d0a",                      // 背景（黒に近い色）
+    panel: "#211712",                   // 一段明るい面
+    fire: "#ff6b1a",                    // 炭火のオレンジ
+    text: "#fdf1e3",                    // 文字
+    sub: "#d3bda9"                      // 補足の文字
+  },
+
+  // ---- 数字で見る店 ----（dots は数字の下に並ぶ点の数）
+  numbers: [
+    { value: 28, unit: "席",   label: "ひとりでも、宴会でも", dots: 28 },
+    { value: 3,  unit: "分",   label: "駅から歩いて",         dots: 3  },
+    { value: 24, unit: "種類", label: "そろえた日本酒",       dots: 24 }
+  ],
+
+  // ---- メニュー ----
+  // photo に画像を入れると、仮の絵と入れ替わります。例: photo: "negima.jpg"
+  // wide: true は横いっぱいの大きな枠。art は仮の絵の種類です。
+  menuNote: "絵は仮のものです。お店の写真に差し替えられます。",
+  menu: [
+    { name: "おまかせ串盛り 五本", price: 980,  photo: "", art: "moriawase", wide: true },
+    { name: "ねぎま",              price: 220,  photo: "", art: "negima" },
+    { name: "月見つくね",          price: 320,  photo: "", art: "tsukune" },
+    { name: "手羽先",              price: 260,  photo: "", art: "teba" },
+    { name: "焼きおにぎり",        price: 280,  photo: "", art: "onigiri" },
+    { name: "日本酒 三種飲みくらべ", price: 1200, photo: "", art: "sake", wide: true }
+  ],
+
+  // ---- 時間帯ごとの混み具合 ----（percent は 0〜100）
+  crowdNote: "見本データ（実際の混み具合ではありません）",
+  crowd: [
+    { hour: 17, percent: 30 },
+    { hour: 18, percent: 60 },
+    { hour: 19, percent: 95 },
+    { hour: 20, percent: 85 },
+    { hour: 21, percent: 60 },
+    { hour: 22, percent: 35 }
+  ],
+
+  // ---- 営業時間 ----（24時を過ぎるときは "25:00" のように書く）
+  open: "17:00",
+  close: "23:00",
+  closedDays: [1],                      // 定休日 0=日 1=月 2=火 3=水 4=木 5=金 6=土
+
+  // ---- 住所と電話 ----（見本用の仮のもの）
+  address: "東京都見本区ひなた町1-2-3\n見本ビル1階",
+  access: "見本駅から徒歩3分",
+  phone: "03-0000-0000",
+
+  // ---- ボタンのリンク先 ----
+  // "" のままなら、移動せずに「本番ではこうなります」という説明が出ます
+  links: {
+    reserve: "",                        // 予約ページやLINEのURL
+    phone: "",                          // 例: "tel:0312345678"
+    map: "",                            // GoogleマップのURL
+    review: ""                          // Googleのクチコミ投稿URL
+  },
+
+  // ---- 一番下の表示 ----（本番では "" にすると消えます）
+  sampleNote: "これは見本サイトです",
+  sampleDetail: "店名・住所・電話番号・価格・数字はすべて架空のものです。"
+};
+/* ================== 書き換えるのはここまで ================== */
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#130d0a">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#130d0a;--panel:#211712;--fire:#ff6b1a;--text:#fdf1e3;--sub:#d3bda9;
+  --min:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif;
+  --go:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --bar:calc(84px + env(safe-area-inset-bottom,0px));
+  --gut:max(20px,env(safe-area-inset-left,0px),calc((100vw - 1000px)/2));
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/1.7 var(--go);overflow-x:clip;
+  padding-bottom:var(--bar);line-break:strict;word-break:auto-phrase;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+h2{font:600 clamp(32px,8.4vw,46px)/1.25 var(--min);text-wrap:balance}
+section{padding:76px var(--gut)}
+.note{color:var(--sub);font-size:16px;margin-top:10px}
+
+/* ボタン：押すと軽く沈む */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:10px 22px;
+  border:0;border-radius:14px;font:700 19px/1.3 var(--go);text-decoration:none;cursor:pointer;
+  position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  background:var(--fire);color:#1d0b02;box-shadow:0 5px 0 #a83c05;
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+.btn:active{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 #a83c05;transition-duration:.05s}
+.btn svg{width:23px;height:23px;flex:none}
+.btn.pale{background:var(--text);box-shadow:0 5px 0 #a8927b}
+.btn.pale:active{box-shadow:0 1px 0 #a8927b}
+.btn.dark{background:var(--bg);color:var(--text);box-shadow:0 5px 0 #7d2d05}
+.btn.dark:active{box-shadow:0 1px 0 #7d2d05}
+.btn i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff;opacity:.45;
+  pointer-events:none;animation:ripple .5s ease-out forwards}
+@keyframes ripple{to{transform:scale(26);opacity:0}}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+
+/* 画面の一番上：読み進めると燃えていく導火線 */
+#fuse{position:fixed;z-index:20;top:0;left:0;right:0;height:3px;background:var(--fire);transform:scaleX(0);transform-origin:0 0}
+
+/* 1. 店名 */
+#hero{position:relative;height:100vh;height:100svh;min-height:550px;max-height:1000px;margin-bottom:calc(var(--bar)*-1);
+  padding:calc(34px + env(safe-area-inset-top,0px)) var(--gut) calc(var(--bar) + 24px);
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;isolation:isolate}
+#grill,#sparks{position:absolute;left:0;bottom:0;width:100%;z-index:-1}
+#grill{height:53%}
+#sparks{height:100%;pointer-events:none}
+#hero::after{content:"";position:absolute;z-index:-1;inset:47% 0 0;pointer-events:none;
+  background:linear-gradient(var(--bg),transparent 34%,transparent 58%,var(--bg) 97%)}
+.top{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:16px}
+h1{writing-mode:vertical-rl;display:flex;flex-direction:column;font-family:var(--min);font-weight:600;white-space:nowrap}
+h1 small{font-size:clamp(20px,5.4vw,28px);line-height:1.5;order:2;padding-top:8px}
+h1 small span{min-height:1.14em}
+h1 b{font-size:clamp(70px,min(24vw,12svh),130px);line-height:1.04;font-weight:600}
+h1 span{display:inline-block;animation:lit .7s var(--ease) backwards;animation-delay:calc(var(--i)*.13s + .1s)}
+@keyframes lit{0%{opacity:0;color:var(--fire);transform:translateY(-18px)}55%{opacity:1;color:var(--fire)}}
+.say{align-self:end;padding-bottom:6px;animation:up .6s .55s var(--ease) backwards}
+.say p:first-child{white-space:pre-line;font-size:clamp(16px,4.6vw,21px);line-height:1.8}
+.now{display:inline-flex;align-items:center;gap:9px;margin-top:14px;font-size:16px;font-weight:700}
+.now::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--sub);flex:none}
+.now.on::before{background:var(--fire);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{box-shadow:0 0 0 0 var(--fire)}to{box-shadow:0 0 0 12px transparent}}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+#hero .go{width:100%;max-width:440px;margin:0 auto;animation:up .6s .75s var(--ease) backwards}
+.ember{animation:breathe 3.2s ease-in-out infinite alternate}
+.ember:nth-child(3n){animation-duration:2.3s;animation-delay:-1s}
+.ember:nth-child(3n+1){animation-duration:4.1s;animation-delay:-2s}
+@keyframes breathe{from{opacity:.4}to{opacity:1}}
+.stick{animation:drop .55s var(--ease) backwards;animation-delay:calc(var(--i)*.06s + .25s)}
+@keyframes drop{from{opacity:0;transform:translateY(-70px)}}
+
+/* 2. 数字 */
+#numbers{padding-top:calc(var(--bar) + 60px)}
+#numbers li{padding:24px 0 26px;border-bottom:1px solid #46342a}
+#numbers li:last-child{border:0;padding-bottom:0}
+.fig{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.fig p{font-size:18px;color:var(--sub);text-align:right}
+.fig strong{font:600 clamp(76px,22vw,120px)/1 var(--min);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.fig strong small{font-size:26px;margin-left:6px}
+.dots{display:flex;gap:4px;margin-top:14px}
+.dots i{flex:1;height:9px;border-radius:5px;background:#46342a;position:relative;overflow:hidden}
+.dots i::after{content:"";position:absolute;inset:0;background:var(--fire);transform:scaleX(0);transform-origin:0 0;
+  transition:transform .3s ease-out;transition-delay:calc(var(--p)*.8s)}
+.in .dots i::after{transform:none}
+
+/* 3. メニュー */
+#menu{background:var(--panel)}
+#menu ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px;margin-top:30px}
+#menu .wide{grid-column:1/-1}
+.pic{position:relative;aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#3b271b}
+.wide .pic{aspect-ratio:16/10}
+.pic svg,.pic img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.14);transition:transform 1.1s var(--ease)}
+.in .pic svg,.in .pic img{transform:none}
+.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#ffd9a866 50%,transparent 60%);transform:translateX(-100%)}
+.in .pic::after{transform:translateX(100%);transition:transform .8s .25s ease-out}
+#menu h3{font-size:19px;line-height:1.4;margin-top:12px}
+.wide h3{font-size:22px!important}
+.yen{font:600 24px/1.3 var(--min);font-variant-numeric:lining-nums}
+.wide .yen{font-size:30px}
+.yen small{font:400 16px var(--go);margin-left:2px}
+@media(min-width:760px){#menu ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 20px}#menu .wide{grid-column:span 4}.wide .pic{aspect-ratio:21/9}}
+
+/* 4. 混み具合 */
+#tell{margin-top:10px;font-size:19px;min-height:3.4em}
+#plot{display:flex;gap:6px;height:270px;margin-top:14px;border-bottom:2px solid var(--sub)}
+#plot button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:0;
+  border:0;background:none;color:var(--sub);font:700 17px/1 var(--go);cursor:pointer;touch-action:manipulation}
+#plot span{transition:opacity .3s .7s,color .2s;opacity:0}
+#plot .in span,#plot.in span{opacity:1}
+#plot i{display:block;width:100%;max-width:64px;height:calc(var(--v)*2.3px);border-radius:6px 6px 0 0;background:var(--fire);opacity:.5;
+  transform:scaleY(0);transform-origin:50% 100%;transition:transform .75s var(--ease),opacity .2s;transition-delay:calc(var(--i)*.08s),0s}
+#plot.in i{transform:none}
+#plot.in button:active i{transform:scaleY(.95);transition-duration:.08s;transition-delay:0s}
+#plot [aria-pressed=true]{color:var(--text)}
+#plot [aria-pressed=true] i{opacity:1}
+#hours{display:flex;gap:6px;font-size:16px;color:var(--sub);margin-top:8px}
+#hours b{flex:1;text-align:center;font-weight:400;white-space:nowrap}
+
+/* 5. 営業時間と場所 */
+#info{background:var(--panel)}
+.time{font:600 clamp(40px,12.2vw,68px)/1.2 var(--min);font-variant-numeric:lining-nums;margin-top:22px;white-space:nowrap}
+#week{display:flex;gap:6px;margin:18px 0 10px}
+#week li{flex:1;max-width:72px;text-align:center;padding:9px 0;border-radius:10px;background:#3a2920;font-weight:700;line-height:1.35}
+#week small{display:block;font-size:14px;font-weight:400}
+#week .off{background:none;box-shadow:inset 0 0 0 1px #6b5242;color:var(--sub)}
+#week .today{box-shadow:inset 0 0 0 2px var(--fire)}
+dl{margin:32px 0 26px}
+dt{color:var(--sub);font-size:16px}
+dd{white-space:pre-line;font-size:20px;line-height:1.6;margin-bottom:16px}
+#info .btn{max-width:440px}
+
+/* 6. クチコミ */
+#review{background:var(--fire);color:#1d0b02;position:relative;overflow:hidden}
+#review p{margin:14px 0 26px;font-weight:500}
+#review .btn{max-width:440px}
+
+/* 7. 一番下 */
+footer{padding:34px var(--gut) 40px;text-align:center;color:var(--sub);font-size:14px;line-height:1.8}
+footer b{display:block;font-weight:400}
+
+/* いつも下にあるボタン */
+#dock{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;gap:12px;background:var(--bg);border-top:1px solid #46342a;
+  padding:10px var(--gut) calc(14px + env(safe-area-inset-bottom,0px));animation:dock .5s .9s var(--ease) backwards}
+#dock .btn{flex:1;min-height:58px;padding:8px}
+@keyframes dock{from{transform:translateY(100%)}}
+
+/* 説明の小窓 */
+dialog{border:0;margin:auto auto 0;width:100%;max-width:560px;padding:30px 24px calc(28px + env(safe-area-inset-bottom,0px));
+  border-radius:24px 24px 0 0;background:var(--text);color:#24150c}
+dialog[open]{animation:sheet .32s var(--ease)}
+dialog::backdrop{background:#000a}
+@keyframes sheet{from{transform:translateY(100%)}}
+dialog h2{font-size:27px}
+dialog p{margin:12px 0 24px}
+dialog .btn{width:100%}
+
+/* スクロールで浮かび上がる動き */
+.rise{opacity:0;transform:translateY(34px);transition:opacity .5s ease-out,transform .6s var(--ease);transition-delay:calc(var(--d,0)*.11s)}
+.rise.in{opacity:1;transform:none}
+
+/* 「動きを減らす」設定のスマホでは動かさない */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rise{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="fuse" aria-hidden="true"></div>
+
+<!-- 仮の絵で使う色 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gM"><stop stop-color="#d98a3d"/><stop offset=".55" stop-color="#a9561f"/><stop offset="1" stop-color="#6b2d0e"/></linearGradient>
+  <linearGradient id="gN"><stop stop-color="#f4f0cf"/><stop offset="1" stop-color="#a9b86a"/></linearGradient>
+  <linearGradient id="gP"><stop stop-color="#8fae3e"/><stop offset="1" stop-color="#47651c"/></linearGradient>
+  <linearGradient id="gR"><stop stop-color="#f5d9a0"/><stop offset="1" stop-color="#c98a3c"/></linearGradient>
+  <linearGradient id="gB"><stop stop-color="#6f8f96"/><stop offset="1" stop-color="#2c454c"/></linearGradient>
+  <linearGradient id="gW" x2="0" y2="1"><stop stop-color="#5a3c28"/><stop offset="1" stop-color="#3b2517"/></linearGradient>
+  <radialGradient id="gE"><stop stop-color="#ffd27a"/><stop offset=".35" stop-color="#ff7a1f"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<main>
+  <!-- 1. 店名・ひとこと紹介・予約 -->
+  <header id="hero">
+    <svg id="grill" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <div class="top">
+      <h1 id="name"></h1>
+      <div class="say"><p data-t="intro"></p><p class="now" id="now"></p></div>
+    </div>
+    <a class="btn go" data-link="reserve">席を予約する</a>
+  </header>
+
+  <!-- 2. 数字で見る店 -->
+  <section id="numbers"><h2 class="rise">数字で見る店</h2><ul></ul></section>
+
+  <!-- 3. おすすめメニュー -->
+  <section id="menu"><h2 class="rise">おすすめの六品</h2><p class="note rise" data-t="menuNote"></p><ul></ul></section>
+
+  <!-- 4. 混み具合 -->
+  <section id="crowd">
+    <h2 class="rise">時間帯ごとの混み具合</h2>
+    <p class="note rise" data-t="crowdNote"></p>
+    <p id="tell" aria-live="polite"></p>
+    <div id="plot"></div><div id="hours" aria-hidden="true"></div>
+  </section>
+
+  <!-- 5. 営業時間・住所・地図 -->
+  <section id="info">
+    <h2 class="rise">営業時間と場所</h2>
+    <p class="time rise" id="time"></p>
+    <ul id="week"></ul>
+    <p class="note" id="closed"></p>
+    <dl class="rise">
+      <dt>住所</dt><dd><span data-t="address"></span><br><span data-t="access"></span></dd>
+      <dt>電話</dt><dd data-t="phone"></dd>
+    </dl>
+    <a class="btn pale rise" data-link="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s7.5-7 7.5-12.500a7.500 7.500 0 0 0-15 0C4.500 15 12 22 12 22z"/><circle cx="12" cy="9.500" r="2.600"/></svg>地図を開く</a>
+  </section>
+
+  <!-- 6. クチコミ -->
+  <section id="review">
+    <h2 class="rise">ご来店の感想を<br>お聞かせください</h2>
+    <p class="rise">いただいた声を、明日の仕込みに活かします。</p>
+    <a class="btn dark rise" data-link="review">Googleでクチコミを書く</a>
+  </section>
+</main>
+
+<!-- 7. 見本の表示 -->
+<footer><b data-t="sampleNote"></b><b data-t="sampleDetail"></b></footer>
+
+<nav id="dock" aria-label="電話と予約">
+  <a class="btn pale" data-link="phone"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.600 2.500 9.800 2l2 5-2.400 2a13 13 0 0 0 5.600 5.600l2-2.400 5 2-.5 3.200A4 4 0 0 1 17.500 21 15.500 15.500 0 0 1 3 6.500a4 4 0 0 1 3.600-4z"/></svg>電話する</a>
+  <a class="btn" data-link="reserve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500v4M16 2.500v4M8.500 15.500l2.500 2.300 4.500-4.300"/></svg>予約する</a>
+</nav>
+
+<dialog id="sheet" aria-labelledby="sheetT"><h2 id="sheetT"></h2><p id="sheetP"></p><button class="btn" id="sheetX">閉じる</button></dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ---------- 設定を画面に反映 ---------- */
+document.title = `${SHOP.kind} ${SHOP.name}`;
+for (const k in SHOP.colors) document.documentElement.style.setProperty("--" + k, SHOP.colors[k]);
+$("meta[name=theme-color]").content = SHOP.colors.bg;
+$$("[data-t]").forEach(e => e.textContent = SHOP[e.dataset.t]);
+$("#name").innerHTML = `<small aria-label="${esc(SHOP.kind)}">${[...SHOP.kind].map((c, i) => `<span aria-hidden="true" style="--i:${i * .5}">${esc(c)}</span>`).join("")}</small><b aria-label="${esc(SHOP.name)}">` +
+  [...SHOP.name].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${esc(c)}</span>`).join("") + "</b>";
+
+$("#numbers ul").innerHTML = SHOP.numbers.map(n => `<li class="rise"><div class="fig">
+  <strong><span data-count="${+n.value}">${+n.value}</span><small>${esc(n.unit)}</small></strong><p>${esc(n.label)}</p></div>
+  <div class="dots" aria-hidden="true">${Array.from({ length: n.dots }, (_, i) => `<i style="--p:${i / n.dots}"></i>`).join("")}</div></li>`).join("");
+
+/* ---------- 仮の絵 ---------- */
+// 串1本。m=もも n=ねぎ p=ししとう t=つくね
+const skewer = kinds => {
+  let y = 0, s = "";
+  for (const k of kinds) {
+    const h = { m: 40, n: 24, p: 30, t: 46 }[k], w = { m: 54, n: 46, p: 44, t: 50 }[k];
+    s += `<rect x="${-w / 2}" y="${y}" width="${w}" height="${h}" rx="${k === "t" ? 21 : k === "n" ? 7 : 13}" fill="url(#${{ m: "gM", n: "gN", p: "gP", t: "gM" }[k]})"/>`;
+    s += k === "n"
+      ? `<path d="M-14 ${y + 3}v18M2 ${y + 3}v18" stroke="#7f9145" stroke-width="2" opacity=".6"/><path d="M10 ${y + 5}h9v13h-9z" fill="#4a2a10" opacity=".45"/>`
+      : `<path d="M${-w / 2 + 12} ${y + h * .72}l${w * .5}-9M${-w / 2 + 16} ${y + h * .4}l${w * .5}-9" stroke="#3a1505" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M${-w / 2 + 7} ${y + 13}q1-6 9-7" stroke="#ffe3b0" stroke-width="4" stroke-linecap="round" fill="none" opacity=".85"/>`;
+    y += h + 1;
+  }
+  return `<path d="M0-16V${y + 95}" stroke="#e2bd84" stroke-width="6" stroke-linecap="round"/>${s}`;
+};
+const at = (x, y, r, s, g) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${g}</g>`;
+const lay = (x, y, r, s, k) => at(x + 7, y + 10, r, s, `<path d="M0 0V200" stroke="#0005" stroke-width="54" stroke-linecap="round"/>`) + at(x, y, r, s, skewer(k));
+const table = (w, h) => `<path fill="url(#gW)" d="M0 0h${w}v${h}H0z"/><path d="M0 ${h * .22}h${w}M0 ${h * .82}h${w}" stroke="#2a190e" stroke-width="3"/>`;
+const plate = (cx, cy, r) => `<circle cx="${cx + 7}" cy="${cy + 11}" r="${r}" fill="#0006"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#26303a"/><circle cx="${cx}" cy="${cy}" r="${r - 5}" fill="none" stroke="#55646f" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r * .74}" fill="#1c242c"/>`;
+const cup = (x, y, c) => `<ellipse cx="${x + 8}" cy="${y + 62}" rx="48" ry="16" fill="#0006"/><path d="M${x - 46} ${y}q4 66 24 66h44q20 0 24-66z" fill="${c}"/><path d="M${x - 34} ${y + 14}q3 34 14 42" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".35"/><ellipse cx="${x}" cy="${y}" rx="46" ry="15" fill="#fff6e6"/><ellipse cx="${x}" cy="${y + 1}" rx="38" ry="10" fill="#e9dcae"/>`;
+const ART = {
+  moriawase: () => `<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">${table(640, 400)}<rect x="62" y="62" width="530" height="300" rx="26" fill="#0006"/><rect x="50" y="48" width="530" height="300" rx="26" fill="#26303a"/><rect x="58" y="56" width="514" height="284" rx="20" fill="none" stroke="#55646f" stroke-width="3"/>${
+    ["mnmnm", "ttt", "mmmm", "pppp", "mnmnm"].map((k, i) => lay(150 + i * 92, 84, 9, 1, k)).join("")}</svg>`,
+  negima: () => `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">${table(300, 300)}${plate(150, 150, 134)}${lay(140, 50, 24, .98, "mnmnm")}${lay(218, 62, 24, .98, "mnmnm")}</svg>`,
+  tsukune: () => `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">${table(300, 300)}${plate(150, 150, 134)}${lay(140, 58, 28, 1.080, "ttt")}<circle cx="212" cy="196" r="50" fill="#0006"/><circle cx="208" cy="190" r="50" fill="#e9dfd0"/><circle cx="208" cy="190" r="42" fill="#5e2b10"/><circle cx="208" cy="190" r="27" fill="#ffab1f"/><path d="M194 182q5-9 14-9" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" fill="none"/></svg>`,
+  teba: () => {
+    const w = `<path d="M-72 22C-92-14-52-52-14-36 12-26 26-10 56-26 82-40 104-22 92-4 78 16 48 14 26 26-6 46-54 56-72 22z" fill="url(#gM)"/><path d="M-50 20-16-18M-26 28 8-8M34 8 56-12" stroke="#3a1505" stroke-width="6" stroke-linecap="round" opacity=".55"/><path d="M-66-2q8-24 34-26" stroke="#ffe3b0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/>`;
+    return `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">${table(300, 300)}${plate(150, 150, 134)}${at(142, 112, -14, 1, w)}${at(150, 180, -10, 1, w)}<path d="M208 226a36 36 0 0 1 48-50z" fill="#ffd84a"/><path d="M214 218a28 28 0 0 1 36-36z" fill="#fff0a8"/></svg>`;
+  },
+  onigiri: () => {
+    const o = `<path d="M-14-66Q0-84 14-66L70 34Q80 58 54 60H-54Q-80 58-70 34z" fill="url(#gR)"/><path d="M-32-10 26-40M-50 22 44-22M-34 44 62 6" stroke="#6b3209" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M-24 60V24h48v36z" fill="#17211a"/>`;
+    return `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">${table(300, 300)}${plate(150, 150, 134)}${at(184, 122, 14, .88, o)}${at(118, 174, -8, 1, o)}<path d="M208 214a22 22 0 0 1 44-6 20 20 0 0 1-8 28 22 22 0 0 1-36-22z" fill="#f2c51d"/><path d="M216 214q12-10 26 0M218 226q10-6 20 0" stroke="#b98a08" stroke-width="3" fill="none"/></svg>`;
+  },
+  sake: () => `<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice"><path fill="#2b1c13" d="M0 0h640v400H0z"/><circle cx="470" cy="120" r="190" fill="#ff8a2b" opacity=".14"/><circle cx="470" cy="120" r="110" fill="#ffab4d" opacity=".18"/><path fill="url(#gW)" d="M0 268h640v132H0z"/><path d="M0 268h640" stroke="#8a6040" stroke-width="3"/><ellipse cx="142" cy="336" rx="86" ry="18" fill="#0006"/><path d="M106 62h54l-4 58q48 34 48 112 0 60-22 100H84q-22-40-22-100 0-78 48-112z" fill="url(#gB)"/><ellipse cx="133" cy="62" rx="27" ry="9" fill="#1c2e33"/><path d="M84 178q-8 40 4 92" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".4"/><path d="M63 226q70 22 141 0v28q-70 22-141 0z" fill="#fff" opacity=".16"/>${cup(284, 276, "#8f4a2a")}${cup(406, 276, "#4f6f7a")}${cup(528, 276, "#c9b48f")}</svg>`
+};
+$("#menu ul").innerHTML = SHOP.menu.map(m => `<li class="rise${m.wide ? " wide" : ""}"><div class="pic">${
+  m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : (ART[m.art] || ART.negima)()
+}</div><h3>${esc(m.name)}</h3><p class="yen">${Number(m.price).toLocaleString("ja-JP")}<small>円</small></p></li>`).join("");
+
+// 最初の画面の絵：炭と網と焼き鳥
+{
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let coal = "", glow = "", net = "", sk = "";
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 15; c++) {
+    const x = c * 86 + (r % 2) * 43 - 20 + rnd() * 16, y = r * 78 + rnd() * 16, a = rnd() * 50 - 25;
+    coal += `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-38-20-10-32 32-24 40 8 18 30-24 28-42 8z" fill="#2b1a13"/><path d="M-38-20-10-32 32-24 6-8z" fill="#4a2e22"/><path d="M6-8 18 30M6-8-42 8" stroke="#ff7a2a" stroke-width="3" opacity=".75"/></g>`;
+    if (rnd() > .42) glow += `<circle class="ember" cx="${x + 40}" cy="${y + 34}" r="${44 + rnd() * 42}" fill="url(#gE)"/>`;
+  }
+  for (let y = 40; y < 440; y += 74) net += `<path d="M0 ${y}h1200" stroke="#0f0a08" stroke-width="7"/><path d="M0 ${y - 2}h1200" stroke="#a37c62" stroke-width="2"/>`;
+  ["mnmnm", "pppp", "mmmm", "ttt", "mnmnm", "mmmm", "ttt", "mnmnm", "pppp", "mmmm", "mnmnm", "ttt", "mmmm"].forEach((k, i) =>
+    sk += `<g class="stick" style="--i:${Math.abs(i - 6)}">${at(68 + i * 89, 96 + (i % 2) * 16, 5, 1.120, skewer(k))}</g>`);
+  $("#grill").innerHTML = `<path fill="#3a1206" d="M0 0h1200v440H0z"/><g>${glow}</g><g opacity=".92">${coal}</g><g opacity=".75">${glow}</g>${net}${sk}`;
+}
+
+/* ---------- 混み具合 ---------- */
+{
+  const C = SHOP.crowd, peak = C.reduce((a, b) => b.percent > a.percent ? b : a), calm = C.reduce((a, b) => b.percent < a.percent ? b : a);
+  $("#plot").innerHTML = C.map((c, i) => `<button type="button" style="--v:${+c.percent};--i:${i}" aria-label="${+c.hour}時台 ${+c.percent}パーセント"><span>${+c.percent}%</span><i></i></button>`).join("");
+  $("#hours").innerHTML = C.map(c => `<b>${+c.hour}時</b>`).join("");
+  const pick = c => {
+    $$("#plot button").forEach((b, i) => b.setAttribute("aria-pressed", C[i] === c));
+    $("#tell").textContent = c === peak ? `いちばん混むのは${c.hour}時台。早めのご予約がおすすめです。`
+      : c === calm ? `${c.hour}時台がいちばんゆったり。席の${c.percent}%ほどが埋まります。`
+      : `${c.hour}時台は、席の${c.percent}%ほどが埋まります。`;
+  };
+  $$("#plot button").forEach((b, i) => b.onclick = () => pick(C[i]));
+  pick(peak);
+}
+
+/* ---------- 営業時間（日本時間で判定） ---------- */
+{
+  const W = "日月火水木金土", mins = t => { const [h, m] = t.split(":"); return h * 60 + +m; };
+  const o = mins(SHOP.open), c = mins(SHOP.close), off = d => SHOP.closedDays.includes(d);
+  $("#time").textContent = `${SHOP.open}〜${SHOP.close}`;
+  $("#closed").textContent = SHOP.closedDays.length ? `定休日：${SHOP.closedDays.map(d => W[d] + "曜").join("・")}` : "定休日なし";
+  const show = () => {
+    const j = new Date(Date.now() + 324e5), d = j.getUTCDay(), t = j.getUTCHours() * 60 + j.getUTCMinutes();
+    const on = !off(d) && t >= o && t < c || !off((d + 6) % 7) && t + 1440 < c;
+    $("#now").textContent = on ? `ただいま営業中` : off(d) ? "本日は定休日です" : t < o ? `本日は${SHOP.open}から` : "本日の営業は終了";
+    $("#now").classList.toggle("on", on);
+    $("#week").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(x => `<li class="${off(x) ? "off " : ""}${x === d ? "today" : ""}">${W[x]}<small>${off(x) ? "休み" : x === d ? "今日" : "営業"}</small></li>`).join("");
+  };
+  show(); setInterval(show, 6e4);
+}
+
+/* ---------- ボタン ---------- */
+const DEMO = {
+  reserve: ["予約ページが開きます", "本番のサイトでは、お使いの予約サイトやLINEにつながります。"],
+  phone: ["お店に電話がかかります", "本番のサイトでは、押すだけでお店の番号に発信できます。これは見本なので、電話はかかりません。"],
+  map: ["地図アプリが開きます", "本番のサイトでは、お店までの道順がGoogleマップで開きます。"],
+  review: ["クチコミの画面が開きます", "本番のサイトでは、お店のGoogleクチコミを書く画面に直接つながります。"]
+};
+const sheet = $("#sheet");
+$$("[data-link]").forEach(a => {
+  const k = a.dataset.link, url = SHOP.links[k];
+  if (url) { a.href = url; if (k !== "phone") { a.target = "_blank"; a.rel = "noopener"; } return; }
+  a.href = "#" + k;
+  a.onclick = e => { e.preventDefault(); $("#sheetT").textContent = DEMO[k][0]; $("#sheetP").textContent = DEMO[k][1]; sheet.showModal(); };
+});
+$("#sheetX").onclick = () => sheet.close();
+sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
+document.addEventListener("touchstart", () => {}, { passive: true });   // iPhoneで「沈む」動きを効かせる
+if (!still) document.addEventListener("pointerdown", e => {              // 押した場所から光が広がる
+  const b = e.target.closest(".btn"); if (!b) return;
+  const r = b.getBoundingClientRect(), i = document.createElement("i");
+  i.style.left = e.clientX - r.left + "px"; i.style.top = e.clientY - r.top + "px";
+  b.append(i); i.onanimationend = () => i.remove();
+});
+
+/* ---------- スクロールに合わせた動き ---------- */
+const count = el => {
+  const to = +el.dataset.count, t0 = performance.now(), step = t => {
+    const p = Math.min(1, Math.max(0, t - t0) / 1000);
+    el.textContent = Math.round(to * (1 - (1 - p) ** 3));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+const targets = [...$$(".rise"), $("#plot")];
+if (still || !("IntersectionObserver" in window)) targets.forEach(e => e.classList.add("in"));
+else {
+  $$("[data-count]").forEach(e => { e.style.display = "inline-block"; e.style.minWidth = e.offsetWidth + "px"; e.textContent = 0; });
+  const seen = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => {
+    e.target.style.setProperty("--d", i);                                // 同時に見えたものは順番に
+    e.target.classList.add("in"); seen.unobserve(e.target);
+    e.target.querySelectorAll("[data-count]").forEach(count);
+  }), { threshold: .15, rootMargin: "0px 0px -70px" });
+  targets.forEach(e => seen.observe(e));
+}
+const fuse = () => $("#fuse").style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`;
+addEventListener("scroll", fuse, { passive: true }); fuse();
+
+/* ---------- 火の粉 ---------- */
+if (!still) {
+  const cv = $("#sparks"), g = cv.getContext("2d"), S = []; let w, h, run = false;
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  const born = s => Object.assign(s, { x: Math.random() * w, y: h * (.6 + Math.random() * .35), v: .5 + Math.random() * 1.3, r: .8 + Math.random() * 1.7, a: Math.random() * 6, life: 1 });
+  const draw = () => {
+    if (!run) return;
+    g.clearRect(0, 0, w, h); g.fillStyle = SHOP.colors.fire;
+    for (const s of S) {
+      s.y -= s.v; s.a += .04; s.x += Math.sin(s.a) * .5; s.life -= .0045;
+      if (s.life <= 0) born(s);
+      g.globalAlpha = s.life * .9; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  fit(); addEventListener("resize", fit);
+  for (let i = 0; i < 34; i++) S.push(Object.assign(born({}), { life: Math.random() }));
+  const go = on => { if (on && !run) { run = true; requestAnimationFrame(draw); } else if (!on) run = false; };
+  if ("IntersectionObserver" in window) { const vis = new IntersectionObserver(es => go(es[0].isIntersecting)); vis.observe(cv); } else go(true);
+}
+}
+</script>
+</body>
+</html>
